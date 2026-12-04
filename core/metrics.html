@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
 
-    <script src="../_static/documentation_options.js?v=370aedac"></script>
+    <script src="../_static/documentation_options.js?v=df104e6e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -65,7 +65,7 @@
     <link rel="prev" title="Feature Analysis &amp; Statistical Toolkit" href="feature-analysis.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.1.7" />
+  <meta name="docsearch:version" content="1.1.8" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -268,15 +268,15 @@
     type="button"
     data-bs-toggle="dropdown"
     aria-expanded="false"
-    aria-label="Twiga version 1.1.7"
+    aria-label="Twiga version 1.1.8"
   >
-    <span class="tw-version-label">v1.1.7</span>
+    <span class="tw-version-label">v1.1.8</span>
     <span class="tw-alpha-pill">alpha</span>
   </button>
   <div class="dropdown-menu dropdown-menu-end tw-version-menu">
     <div class="tw-version-info">
       <p>
-        <strong>Twiga 1.1.7</strong> is in alpha.
+        <strong>Twiga 1.1.8</strong> is in alpha.
         The API may change before 1.0.
       </p>
       <a
@@ -476,15 +476,15 @@
     type="button"
     data-bs-toggle="dropdown"
     aria-expanded="false"
-    aria-label="Twiga version 1.1.7"
+    aria-label="Twiga version 1.1.8"
   >
-    <span class="tw-version-label">v1.1.7</span>
+    <span class="tw-version-label">v1.1.8</span>
     <span class="tw-alpha-pill">alpha</span>
   </button>
   <div class="dropdown-menu dropdown-menu-end tw-version-menu">
     <div class="tw-version-info">
       <p>
-        <strong>Twiga 1.1.7</strong> is in alpha.
+        <strong>Twiga 1.1.8</strong> is in alpha.
         The API may change before 1.0.
       </p>
       <a
@@ -639,6 +639,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/quantile.py</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/parametric.py</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/stats.py</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/decision.py</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/events.py</span></code></p></li>
 </ul>
 </details>
 <p>Twiga provides a comprehensive set of metrics for evaluating point forecasts, prediction intervals, quantile forecasts, and full probabilistic forecasts. All metrics operate on NumPy arrays and are accessible via <a class="reference internal" href="#twiga.core.metrics.evaluate_forecast" title="twiga.core.metrics.evaluate_forecast"><code class="xref py py-func docutils literal notranslate"><span class="pre">evaluate_forecast()</span></code></a>.</p>
@@ -1134,6 +1136,63 @@
 </pre></div>
 </div>
 </section>
+</section>
+<section id="event-forecasts-and-their-value">
+<h2>Event Forecasts and Their Value<a class="headerlink" href="#event-forecasts-and-their-value" title="Link to this heading">#</a></h2>
+<p>Defined in <code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/events.py</span></code> and <code class="docutils literal notranslate"><span class="pre">twiga/core/metrics/decision.py</span></code>. A decision such as a warning turns on an <strong>event</strong>: a quantity stays beyond a limit for at least a duration, for example apparent power above a headroom limit for two hours. An event is a run, so the same definition gives the outcome <span class="math notranslate nohighlight">\(o \in \{0, 1\}\)</span> of each observed day and the forecast probability from the scenarios of the forecast day,</p>
+<div class="math notranslate nohighlight">
+\[p = \frac{1}{M}\sum_{m=1}^{M}\mathbb{1}\left[\text{scenario } m \text{ contains the event}\right].\]</div>
+<p>The probability of a run depends on the dependence between steps, which the predictive distribution of each step does not fix. Scenarios drawn independently for every step underestimate it. <code class="docutils literal notranslate"><span class="pre">schaake_shuffle</span></code> restores the persistence of recent days and leaves every marginal unchanged.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Function</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">run_event</span></code></p></td>
+<td><p>flag the days with a run of at least a duration beyond a limit, in time linear in the steps</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">event_probability</span></code></p></td>
+<td><p>share of scenarios that contain the event</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reference_limit</span></code></p></td>
+<td><p>a limit as a scaled quantile of a reference record, such as the 98th percentile of a network before distributed resources</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">extract_events</span></code></p></td>
+<td><p>every maximal run in a time series, with its duration and severity</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">probability_scores</span></code></p></td>
+<td><p>Brier score, its fair version, skill against a reference rate and the Murphy decomposition</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">relative_economic_value_curve</span></code></p></td>
+<td><p>value of acting on the probability, by cost-loss ratio</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">warning_scores</span></code></p></td>
+<td><p>scores of a binary warning at one operating point</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A value that is not finite is never beyond a limit and ends a run, and a value exactly at the limit is not beyond it.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.metrics.decision</span><span class="w"> </span><span class="kn">import</span> <span class="n">probability_scores</span><span class="p">,</span> <span class="n">relative_economic_value_curve</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.metrics.events</span><span class="w"> </span><span class="kn">import</span> <span class="n">event_probability</span><span class="p">,</span> <span class="n">reference_limit</span><span class="p">,</span> <span class="n">run_event</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.distributions.scenarios</span><span class="w"> </span><span class="kn">import</span> <span class="n">quantile_cdf</span><span class="p">,</span> <span class="n">quantile_inverse</span><span class="p">,</span> <span class="n">schaake_shuffle</span>
+
+<span class="c1"># quantiles: (days, steps, levels), actual: (days, steps), history: (draws, steps) of recent observed days</span>
+<span class="n">limit</span> <span class="o">=</span> <span class="n">reference_limit</span><span class="p">(</span><span class="n">history</span><span class="p">,</span> <span class="n">quantile</span><span class="o">=</span><span class="mf">0.98</span><span class="p">)</span>
+<span class="n">observed</span> <span class="o">=</span> <span class="n">run_event</span><span class="p">(</span><span class="n">actual</span><span class="p">,</span> <span class="n">limit</span><span class="p">,</span> <span class="n">duration_hours</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">step_hours</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>  <span class="c1"># (days,)</span>
+
+<span class="n">p_step</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">quantile_cdf</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="n">quantiles</span><span class="p">,</span> <span class="n">levels</span><span class="p">)</span>  <span class="c1"># one step, from the predictive CDF</span>
+<span class="n">uniform</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="o">*</span><span class="n">actual</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
+<span class="n">independent</span> <span class="o">=</span> <span class="n">quantile_inverse</span><span class="p">(</span><span class="n">uniform</span><span class="p">,</span> <span class="n">quantiles</span><span class="p">,</span> <span class="n">levels</span><span class="p">)</span>  <span class="c1"># each step drawn on its own</span>
+<span class="n">coupled</span> <span class="o">=</span> <span class="n">schaake_shuffle</span><span class="p">(</span><span class="n">independent</span><span class="p">,</span> <span class="n">history</span><span class="p">)</span>  <span class="c1"># same marginals, persistence of recent days</span>
+
+<span class="n">p</span> <span class="o">=</span> <span class="n">event_probability</span><span class="p">(</span><span class="n">coupled</span><span class="p">,</span> <span class="n">limit</span><span class="p">,</span> <span class="n">duration_hours</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>  <span class="c1"># (days,)</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">probability_scores</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">observed</span><span class="p">,</span> <span class="n">reference_rate</span><span class="o">=</span><span class="n">observed</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="n">ratios</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">relative_economic_value_curve</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">observed</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 <section id="analytical-parametric-scoring">
 <h2>Analytical Parametric Scoring<a class="headerlink" href="#analytical-parametric-scoring" title="Link to this heading">#</a></h2>
@@ -2151,12 +2210,18 @@ experimental design. <em>The Annals of Statistics</em>.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="twiga.core.metrics.parametric.energy_score">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.metrics.parametric.</span></span><span class="sig-name descname"><span class="pre">energy_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.metrics.parametric.energy_score" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">twiga.core.metrics.parametric.</span></span><span class="sig-name descname"><span class="pre">energy_score</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fair</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.metrics.parametric.energy_score" title="Link to this definition">#</a></dt>
 <dd><p>Compute the Energy Score (ES) for ensemble forecasts.</p>
 <p>The Energy Score is the multivariate generalization of CRPS:</p>
 <div class="math notranslate nohighlight">
 \[\text{ES}(F, \mathbf{y}) = \mathbb{E}_F\|\mathbf{X} - \mathbf{y}\|_2
     - \tfrac{1}{2} \mathbb{E}_F\|\mathbf{X} - \mathbf{X}'\|_2\]</div>
+<p>With <span class="math notranslate nohighlight">\(m\)</span> members the default estimates the second term by the mean over all
+<span class="math notranslate nohighlight">\(m^2\)</span> pairs, the diagonal of zeros included, which underestimates it by a factor
+<span class="math notranslate nohighlight">\((m-1)/m\)</span> and so makes the score depend on the ensemble size. <code class="docutils literal notranslate"><span class="pre">fair=True</span></code> divides the
+sum over pairs by <span class="math notranslate nohighlight">\(m(m-1)\)</span> instead, the unbiased estimator of the score of the forecast
+distribution (the fair energy score of Ferro, 2014, for the CRPS), so ensembles of different
+sizes can be compared.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2164,13 +2229,17 @@ experimental design. <em>The Annals of Statistics</em>.</p>
 <li><p><strong>samples</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.ArrayLike" title="(in NumPy v2.5)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ArrayLike</span></code></a></span>) – Ensemble samples, shape <code class="docutils literal notranslate"><span class="pre">(n_samples,</span> <span class="pre">n_obs)</span></code> or compatible.</p></li>
 <li><p><strong>axis</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></span>) – Axis along which to average (usually the observation axis).
 If <code class="docutils literal notranslate"><span class="pre">None</span></code> (default), computes globally.</p></li>
+<li><p><strong>fair</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Use the unbiased pair estimator; needs at least two members.</p></li>
 </ul>
 </dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a></span></p>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">fair</span></code> is set and the ensemble has fewer than two members.</p>
 </dd>
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Energy Score as a NumPy array (scalar when <code class="docutils literal notranslate"><span class="pre">axis=None</span></code>). Lower is better.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a></span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Energy Score as a NumPy array (scalar when <code class="docutils literal notranslate"><span class="pre">axis=None</span></code>). Lower is better.</p>
 </dd>
 </dl>
 <p class="rubric">References</p>
@@ -2582,6 +2651,7 @@ ability. <em>Econometrica</em>, 74(6), 1545–1578.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#using-probabilistic-metrics">Using Probabilistic Metrics</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#event-forecasts-and-their-value">Event Forecasts and Their Value</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analytical-parametric-scoring">Analytical Parametric Scoring</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#panel-metrics-many-series-m5-style">Panel Metrics (many series, M5-style)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#statistical-significance-testing">Statistical Significance Testing</a><ul class="nav section-nav flex-column">

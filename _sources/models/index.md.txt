@@ -4,6 +4,7 @@
 <summary>Source Files</summary>
 
 - `twiga/models/baseline/`  -  no-training baselines
+- `twiga/models/statistical/`  -  statistical models filtered over the look-back window
 - `twiga/models/foundational/`  -  pre-trained zero-shot models
 - `twiga/models/foundational/base.py`  -  `BaseFoundationalModel`
 - `twiga/models/foundational/chronos2_model.py`  -  `Chronos2Model` / `Chronos2Config`
@@ -18,7 +19,7 @@
 
 A single `TwigaForecaster` trains, tunes, evaluates and backtests any model in the catalog through an identical API. Switching from a gradient-boosted tree to a neural network means changing one config object, not rewriting training code. The entire workflow - feature engineering, training, hyperparameter optimisation, backtesting and calibration - is unified in one interface with no library boundaries to cross.
 
-Twiga provides forecasting models across four domains: **baseline** (parameter-free reference models), **foundational** (pre-trained zero-shot models from diverse time series), **ml** (gradient-boosted trees, random forests, linear, and NGBoost), and **nn** (neural networks). All models share a common interface and are loaded dynamically through the [model registry](../core/forecaster.md#model-registry).
+Twiga provides forecasting models across five domains: **baseline** (parameter-free reference models), **statistical** (classical models whose state is filtered from the look-back window, the Croston family, ADIDA and IMAPA for intermittent demand, exponential smoothing with automatic form choice and several seasons, Theta, MSTL and ARIMA with regression errors), **foundational** (pre-trained zero-shot models from diverse time series), **ml** (gradient-boosted trees, random forests, linear, and NGBoost), and **nn** (neural networks). All models share a common interface and are loaded dynamically through the [model registry](../core/forecaster.md#model-registry).
 
 The table below lists the **base** model configurations. In addition, every neural architecture (MLPF, MLPGAM, MLPGAF, NHITS) has dedicated probabilistic config classes for each distribution family (Normal, Laplace, LogNormal, Gamma, Beta, StudentT, QR, FPQR, CRC)  -  see [Neural Network Models](nn-models.md#probabilistic-models) for the full matrix.
 
@@ -33,6 +34,20 @@ The table below lists the **base** model configurations. In addition, every neur
 | Window Average | `window_average` | baseline | Point | `WINDOWAVERAGEConfig` | Local mean over the last w steps |
 | Drift | `drift` | baseline | Point | `DRIFTConfig` | Linear extrapolation of per-window trend |
 | Context Parrot | `context_parrot` | baseline | Point | `CONTEXTPARROTConfig` | Repeats the last observed context window as the forecast |
+
+### Statistical Domain
+
+| Model | Name | Domain | Type | Config Class | Description |
+| --- | --- | --- | --- | --- | --- |
+| Croston family | `croston` | statistical | Point | `CROSTONConfig` | Croston, Syntetos-Boylan approximation or TSB forecast of intermittent demand (`method="classic"`, `"sba"`, `"tsb"`) |
+| Exponential smoothing | `ets` | statistical | Point | `ETSConfig` | Simple, Holt, damped-trend and Holt-Winters smoothing with additive or multiplicative season; weights set or estimated per window |
+| Theta | `theta` | statistical | Point | `THETAConfig` | The Theta method of the M3 and M4 competitions, simple smoothing with half the trend slope as drift, with an optional classical seasonal adjustment |
+| ADIDA | `adida` | statistical | Point | `ADIDAConfig` | Temporal aggregation of intermittent demand, simple smoothing of the aggregate and equal disaggregation, with the level from the mean demand interval |
+| IMAPA | `imapa` | statistical | Point | `IMAPAConfig` | The average of the ADIDA forecasts over every aggregation level up to the mean demand interval |
+| Automatic exponential smoothing | `auto_ets` | statistical | Point | `AUTOETSConfig` | The smoothing form of each window, among nine with additive error, chosen by AICc, AIC or BIC |
+| Multi-seasonal smoothing | `multi_ets` | statistical | Point | `MULTIETSConfig` | Double and triple seasonal Holt-Winters, additive or multiplicative, for a daily and a weekly cycle |
+| MSTL | `mstl` | statistical | Point | `MSTLConfig` | Multi-seasonal STL decomposition, seasonal naive components and a smoothed trend |
+| ARIMA | `arima` | statistical | Point | `ARIMAConfig` | Seasonal ARIMA with Fourier and drift regression errors, conditional least squares estimated for all windows of a block at once |
 
 ### Foundational Domain
 
@@ -285,6 +300,7 @@ See [Creating Custom Models](custom-models.md) for how to add new models to the 
 :maxdepth: 1
 
 baseline-models
+statistical-models
 foundational-models
 ml-models
 nn-models

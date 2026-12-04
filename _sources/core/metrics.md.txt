@@ -8,6 +8,8 @@
 - `twiga/core/metrics/quantile.py`
 - `twiga/core/metrics/parametric.py`
 - `twiga/core/metrics/stats.py`
+- `twiga/core/metrics/decision.py`
+- `twiga/core/metrics/events.py`
 
 </details>
 
@@ -296,6 +298,45 @@ metrics_df = get_probabilistic_metrics(true, loc=mu, scale=sigma)
 metrics_df = get_probabilistic_metrics(true, samples=ensemble_samples)
 ```
 
+
+## Event Forecasts and Their Value
+
+Defined in `twiga/core/metrics/events.py` and `twiga/core/metrics/decision.py`. A decision such as a warning turns on an **event**: a quantity stays beyond a limit for at least a duration, for example apparent power above a headroom limit for two hours. An event is a run, so the same definition gives the outcome $o \in \{0, 1\}$ of each observed day and the forecast probability from the scenarios of the forecast day,
+
+$$p = \frac{1}{M}\sum_{m=1}^{M}\mathbb{1}\left[\text{scenario } m \text{ contains the event}\right].$$
+
+The probability of a run depends on the dependence between steps, which the predictive distribution of each step does not fix. Scenarios drawn independently for every step underestimate it. `schaake_shuffle` restores the persistence of recent days and leaves every marginal unchanged.
+
+| Function | Purpose |
+|---|---|
+| `run_event` | flag the days with a run of at least a duration beyond a limit, in time linear in the steps |
+| `event_probability` | share of scenarios that contain the event |
+| `reference_limit` | a limit as a scaled quantile of a reference record, such as the 98th percentile of a network before distributed resources |
+| `extract_events` | every maximal run in a time series, with its duration and severity |
+| `probability_scores` | Brier score, its fair version, skill against a reference rate and the Murphy decomposition |
+| `relative_economic_value_curve` | value of acting on the probability, by cost-loss ratio |
+| `warning_scores` | scores of a binary warning at one operating point |
+
+A value that is not finite is never beyond a limit and ends a run, and a value exactly at the limit is not beyond it.
+
+```python
+from twiga.core.metrics.decision import probability_scores, relative_economic_value_curve
+from twiga.core.metrics.events import event_probability, reference_limit, run_event
+from twiga.distributions.scenarios import quantile_cdf, quantile_inverse, schaake_shuffle
+
+# quantiles: (days, steps, levels), actual: (days, steps), history: (draws, steps) of recent observed days
+limit = reference_limit(history, quantile=0.98)
+observed = run_event(actual, limit, duration_hours=2.0, step_hours=0.5)  # (days,)
+
+p_step = 1.0 - quantile_cdf(limit, quantiles, levels)  # one step, from the predictive CDF
+uniform = rng.uniform(size=(200, *actual.shape))
+independent = quantile_inverse(uniform, quantiles, levels)  # each step drawn on its own
+coupled = schaake_shuffle(independent, history)  # same marginals, persistence of recent days
+
+p = event_probability(coupled, limit, duration_hours=2.0)  # (days,)
+scores = probability_scores(p, observed, reference_rate=observed.mean())
+ratios, value = relative_economic_value_curve(p, observed)
+```
 
 ## Analytical Parametric Scoring
 
