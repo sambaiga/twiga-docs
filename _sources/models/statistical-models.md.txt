@@ -1,25 +1,25 @@
 # Statistical Models
 
-:::{dropdown} Source Files
+:::{dropdown} Source files
 
-- `twiga/models/statistical/croston_model.py`  -  `CROSTONModel` / `CROSTONConfig` / `croston_rates`
-- `twiga/models/statistical/ets_model.py`  -  `ETSModel` / `ETSConfig`
-- `twiga/models/statistical/smoothing.py`  -  the smoothing recursions, the forecast function and the weight search
-- `twiga/models/statistical/theta_model.py`  -  `THETAModel` / `THETAConfig` / `theta_forecast`
-- `twiga/models/statistical/adida_model.py`  -  `ADIDAModel` / `ADIDAConfig`
-- `twiga/models/statistical/imapa_model.py`  -  `IMAPAModel` / `IMAPAConfig`
-- `twiga/models/statistical/aggregation.py`  -  temporal aggregation and the ADIDA and IMAPA rates
-- `twiga/models/statistical/base.py`  -  `WindowForecaster`, the shared skeleton of the window models
-- `twiga/models/statistical/auto_ets_model.py`  -  `AUTOETSModel` / `AUTOETSConfig`, the form chosen by an information criterion
-- `twiga/models/statistical/multi_ets_model.py`  -  `MULTIETSModel` / `MULTIETSConfig`, smoothing with two or three seasons
-- `twiga/models/statistical/multiseason.py`  -  the multi-seasonal recursions and weight search
-- `twiga/models/statistical/mstl_model.py`  -  `MSTLModel` / `MSTLConfig`
-- `twiga/models/statistical/stl.py`  -  STL and MSTL decomposition of a block of series
-- `twiga/models/statistical/loess.py`  -  loess as a sparse linear operator
-- `twiga/models/statistical/arima_model.py`  -  `ARIMAModel` / `ARIMAConfig`, seasonal ARIMA with regression errors
-- `twiga/models/statistical/arima.py`  -  the estimator: differencing, polynomials, the filter and the least-squares search
-- `twiga/models/statistical/decomposition.py`  -  classical seasonal decomposition of a block of series
-- `twiga/models/statistical/windows.py`  -  look-back windows as blocks of series
+- `twiga/models/statistical/croston_model.py`: `CROSTONModel` / `CROSTONConfig` / `croston_rates`
+- `twiga/models/statistical/ets_model.py`: `ETSModel` / `ETSConfig`
+- `twiga/models/statistical/smoothing.py`: the smoothing recursions, the forecast function and the weight search
+- `twiga/models/statistical/theta_model.py`: `THETAModel` / `THETAConfig` / `theta_forecast`
+- `twiga/models/statistical/adida_model.py`: `ADIDAModel` / `ADIDAConfig`
+- `twiga/models/statistical/imapa_model.py`: `IMAPAModel` / `IMAPAConfig`
+- `twiga/models/statistical/aggregation.py`: temporal aggregation and the ADIDA and IMAPA rates
+- `twiga/models/statistical/base.py`: `WindowForecaster`, the shared skeleton of the window models
+- `twiga/models/statistical/auto_ets_model.py`: `AUTOETSModel` / `AUTOETSConfig`, the form chosen by an information criterion
+- `twiga/models/statistical/multi_ets_model.py`: `MULTIETSModel` / `MULTIETSConfig`, smoothing with two or three seasons
+- `twiga/models/statistical/multiseason.py`: the multi-seasonal recursions and weight search
+- `twiga/models/statistical/mstl_model.py`: `MSTLModel` / `MSTLConfig`
+- `twiga/models/statistical/stl.py`: STL and MSTL decomposition of a block of series
+- `twiga/models/statistical/loess.py`: loess as a sparse linear operator
+- `twiga/models/statistical/arima_model.py`: `ARIMAModel` / `ARIMAConfig`, seasonal ARIMA with regression errors
+- `twiga/models/statistical/arima.py`: the estimator: differencing, polynomials, the filter and the least-squares search
+- `twiga/models/statistical/decomposition.py`: classical seasonal decomposition of a block of series
+- `twiga/models/statistical/windows.py`: look-back windows as blocks of series
 
 :::
 
@@ -45,14 +45,14 @@ For the full model catalogue see the [Model Catalog Overview](index.md). The tut
 | A trended series | `ETSModel(trend="add", damped=True)` |
 | A seasonal series (daily or weekly cycle) | `ETSModel(seasonal="add", period="1D", freq="1h")`, with `trend="add"` when the level drifts |
 | A seasonal series whose swing grows with its level | `ETSModel(seasonal="mul", period=...)` |
-| A strong, cheap benchmark for monthly or weekly series (the Theta method of the M3 and M4 competitions) | `THETAModel(seasonal="mul", period=...)` |
+| A strong, inexpensive benchmark for monthly or weekly series (the Theta method of the M3 and M4 competitions) | `THETAModel(seasonal="mul", period=...)` |
 | Any series | A [baseline](baseline-models.md) first; a learned model only if it beats it |
 
 :::
 
 ## Combining Models and Related Benchmarks
 
-Statistical models are cheap enough to combine. Give several of them to one `TwigaForecaster` and pass `ensemble_strategy="mean"`, `"median"` or `"weighted"` to the evaluation or forecast call: the result holds an `ENSEMBLE` model next to its members, and a test checks that its forecast is the mean of theirs (see [Ensemble Strategies](../tutorials/notebooks/12-ensemble-strategies.ipynb)). A simple mean of Theta, ETS and ARIMA is a standard strong benchmark.
+Statistical models are inexpensive enough to combine. Give several of them to one `TwigaForecaster` and pass `ensemble_strategy="mean"`, `"median"` or `"weighted"` to the evaluation or forecast call: the result holds an `ENSEMBLE` model next to its members, and a test checks that its forecast is the mean of theirs (see [Ensemble Strategies](../tutorials/notebooks/12-ensemble-strategies.ipynb)). A simple mean of Theta, ETS and ARIMA is a standard strong benchmark.
 
 A regression benchmark on calendar terms and a measured temperature is the linear model of the ML domain, `LINEAREGConfig`, on a pipeline with `calendar_features` and the temperature as a known future feature, and it needs no model of this package.
 
@@ -93,7 +93,7 @@ Let $z$ be the size of the demand, $p$ the interval between demands, $q$ the num
 | `"sba"` | As Croston | $\hat y = (1 - \alpha / 2)\, z / p$ |
 | `"tsb"` | $z$ at each demand; the probability of demand $\pi \leftarrow \pi + \beta (\mathbb{1}[y > 0] - \pi)$ in every period | $\hat y = \pi\, z$ |
 
-Croston's estimate is biased upwards because $\mathbb{E}[1/p] \neq 1/\mathbb{E}[p]$. The Syntetos-Boylan approximation removes most of the bias with the factor $1 - \alpha/2$. The TSB method updates the probability of demand in every period, so its forecast falls when demand stops, which suits a product that may become obsolete. The forecast is flat over the horizon.
+Croston's estimate is biased upwards because $\mathbb{E}[1/p] \neq 1/\mathbb{E}[p]$. The Syntetos-Boylan approximation removes most of the bias with the factor $1 - \alpha/2$. The TSB method updates the probability of demand in every period, so its forecast falls when demand stops, which is appropriate for a product that may become obsolete. The forecast is flat over the horizon.
 
 ### Initialisation and Missing Values
 
@@ -124,7 +124,7 @@ The first demand in the look-back window initialises the size and the interval (
 
 ### Efficiency
 
-The recursion is written once for all series, with time as the first axis, and loops only over time. It updates a handful of work arrays of the size of one period with in-place masked operations, and reads each period of the windows as a strided view cast to `float64`, so the windows are not copied and the memory beyond the input and the output does not grow with the length of the window. Measured on an Apple-silicon laptop with two threads, the forecast of 30,490 windows of 1,941 steps takes about 1.3 seconds and allocates about 4 MB beyond the 237 MB of input and the 3 MB of output. `block_size` bounds the number of windows read together.
+The recursion is written once for all series, with time as the first axis, and loops only over time. It updates a small number of work arrays of the size of one period with in-place masked operations, and reads each period of the windows as a strided view cast to `float64`, so the windows are not copied and the memory beyond the input and the output does not grow with the length of the window. Measured on an Apple-silicon laptop with two threads, the forecast of 30,490 windows of 1,941 steps takes about 1.3 seconds and allocates about 4 MB beyond the 237 MB of input and the 3 MB of output. `block_size` bounds the number of windows read together.
 
 ### Example
 
@@ -154,27 +154,27 @@ Through the forecaster, set `domain="statistical"` and `name="croston"` in the m
 
 ## Design Notes
 
-The statistical models follow the conventions of established libraries where they fit the window-based interface of Twiga, and differ where a vectorised batch of series is better served.
+The statistical models share one design, chosen so that a block of series is forecast in a single vectorised pass rather than one series at a time.
 
-| Practice | StatsForecast | Chronax | Twiga |
-|---|---|---|---|
-| Interface | `fit`, `predict`, `forecast`, `predict_in_sample`, `forecast` is stateless | `fit`, `predict`, `forecast` (write-free), `predict_in_sample`, `forward`, `new` | `fit`, `predict`, `forecast`, `update`; `predict` changes neither the model nor its input, and the model pickles |
-| Smoothing weights | Fixed 0.1 for Croston and SBA; golden section on [0.1, 0.3] for the optimised variant; `alpha_d` and `alpha_p` required for TSB | Fixed 0.1 | Set in the config (`alpha`, `beta`, defaults 0.1) and tuned by the Optuna search space of the forecaster |
-| SBA factor | 0.95 | not present | `1 - alpha / 2`, which is 0.95 at `alpha=0.1` |
-| Initialisation | First demand; the first interval counts from the start; TSB probability from the first period | First demand, fixed weight | The same for Croston and SBA; both TSB initialisations are available |
-| Missing values | Not handled explicitly | Padding masks inside the kernels | `NaN` periods are skipped and do not count towards the interval |
-| Many series | One series at a time | One series at a time (`BatchedForecaster` loops) | One recursion over time for a block of series, bounded by `block_size` and, for smoothing, by `memory_mb` |
-| Temporal aggregation | `ADIDA` and `IMAPA` by name; the API reference gives optimised simple smoothing at the aggregate level and equal weights for disaggregation, and a simple average over levels; the rule that chooses the level was not found | `ADIDA` and `IMAPA` classes; implementation not read | Level from the mean interval between demands of each series (ADIDA) or every level up to the mean or the maximum interval (IMAPA, `top`), aligned to the end of the window, every level one reshape and one pass over all series |
-| Form selection | `AutoETS`: `model="ZZZ"` letters, AICc by default, parameters by maximum likelihood | `AutoETS` wrapper; the criterion was not found in the source read | Nine additive-error forms, AICc, AIC or BIC from the sum of squares of one pass of each form over all series; the best forecast so far is the only extra array |
-| Several seasons | `MSTL(season_length=[...], trend_forecaster=AutoETS('ZZN'))`, seasonal components by `SeasonalNaive`; `TBATS` | `MSTL`, `STL`, `TBATS`; no double seasonal Holt-Winters class was found | `MSTLModel`, the same construction, with the decomposition vectorised over series; and `MULTIETSModel`, double and triple seasonal smoothing, which neither library offers |
-| Decomposition | Numerical work per series | `loess.py` in the model package; not read | STL as sparse loess operators applied to a block of series, equal to the `statsmodels` STL and MSTL to $10^{-12}$ |
-| ARIMA | `ARIMA`, `AutoARIMA` (stepwise search, AICc, KPSS, CSS-ML estimation per series), `X` regressors | `ARIMA`, `AutoARIMA`; the estimator was not read | `ARIMAModel`: conditional least squares for all windows of a block at once by a damped Gauss-Newton search, Fourier terms as regressors, per-window orders from the config or the Optuna search space; no automatic order search |
-| Numerical type | Compiled helpers | `float32` and `float64` mixed, a global x64 switch | `float64` for every accumulation, cast per period as it is read, no global state; the output keeps the input type |
-| Fitted values and residuals | `fitted=True` | `predict_in_sample` | `fitted=True` in `croston_rates` |
-| Prediction intervals | Conformal only for the Croston family | Conformal with walk-forward scores | None in the point models; conformal intervals are added by the probabilistic modules of Twiga |
-| Tests | Not inspected | Contract tests: finite outputs, two calls, pickling, no recompilation | Hand-computed values, the definition as an oracle, the StatsForecast convention as an oracle, scale equivariance, independence of the other windows, pickling, no state change |
+| Aspect | Design in Twiga |
+|---|---|
+| Interface | `fit`, `predict`, `forecast` and `update`; `predict` changes neither the model nor its input, and every model can be pickled |
+| Smoothing weights | Set in the config (`alpha`, `beta`, defaults 0.1) and tuned through the Optuna search space of the forecaster |
+| SBA factor | `1 - alpha / 2`, which equals 0.95 at `alpha=0.1` |
+| Initialisation | The first demand starts the level, and the first interval counts from the start of the window; both TSB initialisations are available |
+| Missing values | `NaN` periods are skipped and do not count towards the interval between demands |
+| Many series | One recursion over time for a block of series, bounded by `block_size` and, for smoothing, by `memory_mb` |
+| Temporal aggregation | The level is the mean interval between demands of each series (ADIDA), or every level up to the mean or the maximum interval is averaged (IMAPA, `top`); each level is one reshape and one pass over all series, aligned to the end of the window |
+| Form selection | Nine additive-error ETS forms are compared by AICc, AIC or BIC from the sum of squares of one pass of each form over all series |
+| Several seasons | `MSTLModel` decomposes the series and forecasts the components; `MULTIETSModel` applies double and triple seasonal exponential smoothing |
+| Decomposition | STL is computed with sparse loess operators applied to a block of series and matches the `statsmodels` STL and MSTL to $10^{-12}$ |
+| ARIMA | Conditional least squares for all windows of a block at once by a damped Gauss-Newton search, with Fourier terms as regressors and orders taken from the config or the Optuna search space; there is no automatic order search |
+| Numerical type | Every accumulation is computed in `float64`, each period is cast as it is read, and the output keeps the input type |
+| Fitted values | `fitted=True` in `croston_rates` returns the in-sample forecasts |
+| Prediction intervals | The point models return none; conformal intervals are added by the probabilistic modules of Twiga |
+| Tests | Hand-computed values, the definition of each method, the StatsForecast conventions, scale equivariance, independence of windows, pickling and the absence of state changes |
 
-The first two columns were read from the public source of each library, StatsForecast `models.py` on its main branch and the Chronax repository on its `prod` branch, on 23 November 2026; the compiled helpers of StatsForecast were not read, so its simple smoothing is assumed to start from the first observation.
+The Croston family follows the conventions of StatsForecast for the SBA factor and the initialisation, so that results can be compared with that library on the same data.
 
 ## ETSModel
 
@@ -630,7 +630,7 @@ $$
 e_t = u_t - \sum_j \theta^{*}_j e_{t-j}, \qquad u_t = z_t - \sum_i \phi^{*}_i z_{t-i}, \qquad z_t = w_t - x_t^{\top}\beta,
 $$
 
-from the first period at which all autoregressive lags exist, with the earlier innovations set to zero, where $\phi^{*}$ and $\theta^{*}$ are the expanded products of the seasonal and non-seasonal polynomials. For given ARMA parameters the coefficients $\beta$ are the least-squares solution of the filtered regression, so they are concentrated out by a batched solve, and the ARMA parameters are found by the damped Gauss-Newton method of Levenberg and Marquardt (Marquardt, 1963) with a finite-difference Jacobian. Every polynomial is parameterised by partial autocorrelations through $\tanh$ and the Durbin-Levinson recursion (Monahan, 1984), so every candidate is stationary and invertible, and the parameters are kept within $|{\rm raw}| \le 8$. A model with autoregressive and moving-average terms starts from the fit of its autoregressive part alone, which is cheap, so it is never worse than that fit. A window stops on its own convergence, so in exact arithmetic its estimate does not depend on the other windows of its block. The rounding of the batched products does depend on the block, so a forecast can differ from that of the window fitted alone in the fourth significant digit when the stopping rule accepts a step in one case and not in the other.
+from the first period at which all autoregressive lags exist, with the earlier innovations set to zero, where $\phi^{*}$ and $\theta^{*}$ are the expanded products of the seasonal and non-seasonal polynomials. For given ARMA parameters the coefficients $\beta$ are the least-squares solution of the filtered regression, so they are concentrated out by a batched solve, and the ARMA parameters are found by the damped Gauss-Newton method of Levenberg and Marquardt (Marquardt, 1963) with a finite-difference Jacobian. Every polynomial is parameterised by partial autocorrelations through $\tanh$ and the Durbin-Levinson recursion (Monahan, 1984), so every candidate is stationary and invertible, and the parameters are kept within $|{\rm raw}| \le 8$. A model with autoregressive and moving-average terms starts from the fit of its autoregressive part alone, which is inexpensive, so it is never worse than that fit. A window stops on its own convergence, so in exact arithmetic its estimate does not depend on the other windows of its block. The rounding of the batched products does depend on the block, so a forecast can differ from that of the window fitted alone in the fourth significant digit when the stopping rule accepts a step in one case and not in the other.
 
 The series, its regressors and the perturbed candidates of the Jacobian are stacked along one axis, so one call of the filter handles all of them. The autoregressive part of the filter is a sum over lags of shifted arrays, the moving-average part is a recursion over time, and nothing loops over series. The forecast extends the ARMA process from its innovations with zero future innovations, adds the regression of the future periods, and undoes the differencing by the recursion of its polynomial.
 

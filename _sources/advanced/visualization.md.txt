@@ -1,19 +1,21 @@
 # Visualization & Plotting
 
-:::{dropdown} Source Files
+:::{dropdown} Source files
 
-- `twiga/core/plot/theme.py`  -  Twiga brand theme & palette
-- `twiga/core/plot/timeseries.py`  -  forecast & time series plots
-- `twiga/core/plot/exploration.py`  -  scatter, line, correlation heatmap
-- `twiga/core/plot/distribution.py`  -  density, KDE, CDF, distribution
-- `twiga/core/plot/stats.py`  -  ACF, metrics bar, PIT histogram, reliability diagram
-- `twiga/core/plot/residuals.py`  -  residual diagnostic plots
-- `twiga/core/plot/evaluation.py`  -  ablation result loading & experiment evaluation plots
-- `twiga/core/plot/matplot_theme.py`  -  Matplotlib theme & `plot_prediction`
-- `twiga/core/plot/gt.py`  -  Great Tables result formatting
+- `twiga/core/plot/style.py`: styles, presets and the colour of each role
+- `twiga/core/plot/theme.py`: Twiga theme & palette
+- `twiga/core/plot/timeseries.py`: forecast & time series plots
+- `twiga/core/plot/exploration.py`: scatter, line, correlation heatmap
+- `twiga/core/plot/distribution.py`: density, KDE, CDF, distribution
+- `twiga/core/plot/stats.py`: ACF, metrics bar, PIT histogram, reliability diagram
+- `twiga/core/plot/residuals.py`: residual diagnostic plots
+- `twiga/core/plot/evaluation.py`: ablation result loading & experiment evaluation plots
+- `twiga/core/plot/matplot_theme.py`: Matplotlib theme & `plot_prediction`
+- `twiga/core/plot/paper.py`: Matplotlib print figures for publications
+- `twiga/core/plot/gt.py`: Great Tables result formatting
 :::
 
-Twiga provides a professional visualisation suite built on **lets-plot** (primary) and **Matplotlib** (optional). All plotting functions follow the Twiga brand theme  -  teal palette, clean grids, Inter font stack.
+Twiga provides a professional visualisation suite built on **lets-plot** (primary) and **Matplotlib** (optional). All plotting functions follow the Twiga theme: colours by role from the current style, clean grids, Inter font stack.
 
 All public functions are available through a single flat import:
 
@@ -34,7 +36,7 @@ from twiga.core.plot import (
 :::{admonition} Installation
 :class: note
 
-**lets-plot**, **Great Tables**, **Matplotlib** and **Plotly** are optional - install with:
+**lets-plot**, **Great Tables** and **Matplotlib** are optional; install with:
 
 ```bash
 pip install "twiga[plots]"
@@ -44,25 +46,49 @@ pip install "twiga[plots]"
 
 ---
 
-## Twiga Theme & Palette
+## Twiga Theme, Palette and Styles
 
-All lets-plot figures use the Twiga brand theme automatically. You can also apply it manually or access the palette directly.
+All lets-plot figures use the Twiga theme automatically. The colours of every figure and table come from the current **style**, which names one colour per role: the observed series, the forecast, its interval band, reference lines, a change for the better or the worse, a failure, the categorical palette, and the ink of text, axes and tables.
 
 ```python
-from lets_plot import LetsPlot
-from twiga.core.plot import TWIGA_PALETTE, twiga_theme
+from twiga.core.plot import STYLES, current_style, plot_forecast, use_style, using_style
+
+use_style("book")  # every later figure and table uses the book colours
+use_style(forecast="#0369A1")  # change one role and keep the others
+
+with using_style("classic"):  # only inside the block
+    figure = plot_forecast(data, actual_col="Actual", forecast_col="forecast")
+
+current_style().name  # "book"
+sorted(STYLES)  # ['book', 'classic', 'thesis', 'twiga']
+```
+
+| Style | Look |
+| --- | --- |
+| `twiga` | The default, with the roles of the umeme book: slate ink and observations, a blue forecast with a pale blue band, orange for the one mark the reader should notice, and red only for a failure. |
+| `classic` | The look of twiga 1.1, a bright teal forecast on charcoal text, for figures that must match earlier ones. |
+| `book` | The tokens of the umeme book: slate ink, a blue forecast, an orange highlight and red only for a violated limit. |
+| `thesis` | The palette of the thesis and its papers: dark grey ink, a deep teal forecast and orange observations. |
+
+The `twiga` colours keep their order in greyscale print and stay apart for the common forms of colour blindness. The blue `#0369A1` has a contrast of 5.9:1 on white, against 2.3:1 for the classic teal `#00BFA5`, which is too light for thin lines. The deep teal of the logo stays the colour of the docs; it is a single argument away for a house style.
+
+A colour passed to a plot function, such as `ribbon_fill="#123456"`, always wins over the style. A custom style is a `Style` with the roles that change:
+
+```python
+from twiga.core.plot import Style
+
+use_style(Style(name="house", forecast="#0B6470", band="#8CC3C9"))
+```
+
+The theme can also be applied to any lets-plot figure. `TWIGA_PALETTE` keeps the classic categorical colours for code that imports it; the palette of the current style is `current_style().palette`.
+
+```python
+from lets_plot import LetsPlot, aes, geom_line, ggplot
+from twiga.core.plot import current_style, twiga_theme
 
 LetsPlot.setup_html()  # required once per notebook session
 
-# 10-colour colorblind-friendly palette
-print(TWIGA_PALETTE)
-# ['#107591', '#E69F00', '#D55E00', '#069fac', '#CC79A7',
-#  '#009E73', '#56595e', '#8aabb4', '#a19368', '#7035b7']
-
-# Apply to any ggplot figure
-from lets_plot import ggplot, aes, geom_line
-
-p = ggplot(df, aes("x", "y")) + geom_line() + twiga_theme()
+p = ggplot(df, aes("x", "y")) + geom_line(color=current_style().forecast) + twiga_theme()
 ```
 
 `twiga_theme()` signature:
@@ -70,11 +96,14 @@ p = ggplot(df, aes("x", "y")) + geom_line() + twiga_theme()
 ```python
 twiga_theme(
     show_x_axis=True,
-    font_size=11,
+    font_size=10,
     line_width=0.8,
     x_axis_angle=0,
     legend_pos="top",
-    grid=True,
+    grid=False,
+    legend_direction=None,
+    legend_key_size=None,
+    legend_border=False,
 )
 ```
 
@@ -186,7 +215,7 @@ p
 
 #### `plot_forecast_grid()`
 
-Multi-model comparison  -  one panel per model using `facet_wrap`. The input DataFrame must contain a column identifying the model (default: `"Model"`):
+Multi-model comparison: one panel per model using `facet_wrap`. The input DataFrame must contain a column identifying the model (default: `"Model"`):
 
 ```python
 from twiga.core.plot import plot_forecast_grid
@@ -213,7 +242,7 @@ p
 | `scatter_matrix(df, variables, targets, ...)` | Pair-wise scatter matrix |
 | `correlation_heatmap(df, ...)` | Correlation matrix heatmap |
 
-Example  -  line plot:
+Example: line plot:
 
 ```python
 from twiga.core.plot import line_plot
@@ -222,7 +251,7 @@ p = line_plot(y=load_series, x=None, title="Load Time Series", y_label="kW")
 p
 ```
 
-Example  -  scatter matrix:
+Example: scatter matrix:
 
 ```python
 from twiga.core.plot import scatter_matrix
@@ -236,7 +265,7 @@ p = scatter_matrix(
 p
 ```
 
-Example  -  correlation heatmap:
+Example: correlation heatmap:
 
 ```python
 from twiga.core.plot import correlation_heatmap
@@ -258,7 +287,7 @@ p
 | `plot_cdf(df, x_col, ...)` | Empirical CDF |
 | `plot_distribution(df, x_col, y_col, ...)` | Combined PDF + group comparison |
 
-Example  -  density by split:
+Example: density by split:
 
 ```python
 from twiga.core.plot import plot_density
@@ -273,7 +302,7 @@ p
 
 These functions implement best-practice probabilistic forecast visualisation.
 
-#### `plot_quantile_fan()`  -  Fan Chart
+#### `plot_quantile_fan()`: Fan Chart
 
 Graduated ribbon bands widest-to-narrowest for quantile forecasts:
 
@@ -292,7 +321,7 @@ p = plot_quantile_fan(
 p
 ```
 
-#### `plot_forecast_intervals()`  -  Interval Comparison
+#### `plot_forecast_intervals()`: Interval Comparison
 
 Overlay prediction intervals from multiple sources (e.g. different conformal methods):
 
@@ -318,7 +347,7 @@ p
 
 ### Statistical & Evaluation Plots
 
-#### `plot_acf()`  -  ACF / PACF
+#### `plot_acf()`: ACF / PACF
 
 ```python
 from twiga.core.plot import plot_acf
@@ -330,9 +359,9 @@ p
 
 Set `partial=True` for the Partial Autocorrelation Function.
 
-#### `plot_pit_histogram()`  -  Calibration Diagnostic
+#### `plot_pit_histogram()`: Calibration Diagnostic
 
-Probability Integral Transform histogram  -  a uniform distribution indicates a well-calibrated forecast:
+Probability Integral Transform histogram: a uniform distribution indicates a well-calibrated forecast:
 
 ```python
 from twiga.core.plot import plot_pit_histogram
@@ -344,7 +373,7 @@ p = plot_pit_histogram(pit_values, n_bins=20, title="PIT Histogram")
 p
 ```
 
-#### `plot_reliability_diagram()`  -  Coverage Calibration
+#### `plot_reliability_diagram()`: Coverage Calibration
 
 Plots empirical vs. nominal coverage levels to diagnose interval calibration:
 
@@ -358,7 +387,7 @@ p = plot_reliability_diagram(nominal, empirical, title="Reliability Diagram")
 p
 ```
 
-#### `plot_metrics_bar()`  -  Model Comparison Bar Chart
+#### `plot_metrics_bar()`: Model Comparison Bar Chart
 
 ```python
 from twiga.core.plot import plot_metrics_bar
@@ -440,7 +469,39 @@ with plotting_context():
     ax.plot(dates, values)
 ```
 
----
+### Print Figures for Publications
+
+`twiga.core.plot.paper` sets matplotlib figures for print. Each panel is drawn at the width it takes on the page, so its type stays at 10 pt once placed. The ink and the palette come from the current style.
+
+```python
+from twiga.core.plot import current_style, paper, use_style
+
+use_style("thesis")  # the palette of the thesis and its papers
+paper.configure()  # serif type at 10 pt, thin rules, left and bottom spines only
+
+fig, ax = paper.new_panel()  # 0.40 of the text width, height 0.74 of the width
+ax.plot(hours, load, color=current_style().forecast, label="Forecast")
+paper.reference_line(ax, load.mean(), label="Mean")
+paper.hour_axis(ax)
+paper.set_y_axis(ax, load, from_zero=True)  # round limits and about four ticks
+paper.finish(ax)
+paper.legend_below(ax)
+paper.save(fig, "figures/load")  # figures/load.pdf and a 600 dpi PNG preview
+```
+
+| Function | Purpose |
+| --- | --- |
+| `configure(latex, small, dpi)` | Applies the print style; `small` gives the sizes of narrow diagnostic panels. |
+| `paper(**overrides)` | The same style inside a `with` block, restored after it. |
+| `panel(fraction, aspect)`, `new_panel()` | Size a panel as a share of the text width. |
+| `set_y_axis(ax, *arrays)` | Pads the data range, then rounds the limits to a step of 1, 2, 2.5 or 5 times a power of ten. |
+| `legend_below(ax)` | Puts a one-row legend under the axes; `save` and `show` place it below the axis label. |
+| `forecast_panel(times, observed, forecast, lower, upper, ylabel)` | One day's observations, forecast and interval. |
+| `save(fig, path)`, `export(fig, path)` | Write a PDF and a PNG preview. |
+| `configure_illustration()` | Sets every label with pdflatex through the PGF backend, for concept figures. |
+| `tex_safe(text)`, `bold(text)` | Escape text from data, and set bold text, under either renderer. |
+
+The y-axis rule gives an axis from 10 to 80 with ticks at 20, 40, 60 and 80 for data from 14.6 to 71.4. The legend stays out of the layout, so a wide legend never shrinks the axes.
 
 ---
 
@@ -475,13 +536,13 @@ result: AblationResult = load_ablation(
 )
 
 # result.full    - long-form DataFrame with one row per fold / horizon
-# result.summary - mean +/- std per (group, condition, metric_type)
+# result.summary: mean +/- std per (group, condition, metric_type)
 
 # Add Cohen's d effect sizes and bootstrap confidence intervals
 result = enrich_summary(result, reference="baseline")
 ```
 
-`bootstrap_ci` and `cohen_d` are also available directly if you need them on arbitrary DataFrames:
+`bootstrap_ci` and `cohen_d` are also available directly for arbitrary DataFrames:
 
 ```python
 from twiga.core.plot import bootstrap_ci, cohen_d

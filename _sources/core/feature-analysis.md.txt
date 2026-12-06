@@ -1,24 +1,24 @@
 # Feature Analysis & Statistical Toolkit
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
-- `twiga/core/data/relevance.py`  -  `AssociationAnalyzer` class
-- `twiga/core/data/selection.py`  -  `select_top_features`, `compute_rf_importance`, `diversity_weights`
-- `twiga/core/stats/association.py`  -  `rank_correlation`, `compute_anova_f`, `compute_chi2`, `distance_correlation`, `distance_correlation_test`, `compute_distance_correlation`
-- `twiga/core/stats/dependence.py`  -  `dependence_profile`
-- `twiga/core/stats/autocorr.py`  -  `get_pacf_values`, `estimate_ar_order`, `calculate_durbin_watson`
-- `twiga/core/stats/crosslag.py`  -  `compute_crosslag_association`, `recommend_predictive_lags`
-- `twiga/core/stats/entropy.py`  -  entropy & complexity measures
-- `twiga/core/stats/mutual_information.py`  -  `compute_mutual_information`
-- `twiga/core/stats/ppscore.py`  -  `compute_ppscore`
-- `twiga/core/stats/residual.py`  -  `cooks_distance`, `leverage_statistic`, `get_standardized_residual`
-- `twiga/core/stats/seasonality.py`  -  `get_acf_values`, `get_trend_seasonality`
-- `twiga/core/stats/stationarity.py`  -  `adf_test`, `kpss_test`
-- `twiga/core/stats/utils.py`  -  `get_optimal_lags`, `normalise_series`, `get_entropy_parameters`
-- `twiga/core/stats/xicorr.py`  -  `compute_xicorr`
+- `twiga/core/data/relevance.py`: `AssociationAnalyzer` class
+- `twiga/core/data/selection.py`: `select_top_features`, `compute_rf_importance`, `diversity_weights`
+- `twiga/core/stats/association.py`: `rank_correlation`, `compute_anova_f`, `compute_chi2`, `distance_correlation`, `distance_correlation_test`, `compute_distance_correlation`
+- `twiga/core/stats/dependence.py`: `dependence_profile`
+- `twiga/core/stats/autocorr.py`: `get_pacf_values`, `estimate_ar_order`, `calculate_durbin_watson`
+- `twiga/core/stats/crosslag.py`: `compute_crosslag_association`, `recommend_predictive_lags`
+- `twiga/core/stats/entropy.py`: entropy & complexity measures
+- `twiga/core/stats/mutual_information.py`: `compute_mutual_information`
+- `twiga/core/stats/ppscore.py`: `compute_ppscore`
+- `twiga/core/stats/residual.py`: `cooks_distance`, `leverage_statistic`, `get_standardized_residual`
+- `twiga/core/stats/seasonality.py`: `get_acf_values`, `get_trend_seasonality`
+- `twiga/core/stats/stationarity.py`: `adf_test`, `kpss_test`
+- `twiga/core/stats/stockout.py`: stockouts and censored demand
+- `twiga/core/stats/utils.py`: `get_optimal_lags`, `normalise_series`, `get_entropy_parameters`
+- `twiga/core/stats/xicorr.py`: `compute_xicorr`
 
-</details>
+::::
 
 Twiga provides a comprehensive statistical analysis toolkit for understanding and preparing time series data before modelling. All functions are accessible through a flat import API:
 
@@ -66,17 +66,17 @@ fig = analyzer.plot_heatmap(method="spearman", top_k=20)
 | Xi-correlation (Chatterjee) | `"xicor"` | Detects arbitrary functional relationships |
 | Predictive Power Score | `"pps"` | Asymmetric, model-based, captures non-linearity |
 | Mutual Information | `"mi"` | Non-parametric, captures any statistical dependency |
-| ANOVA F-score | `"anova"` | Regression  -  linear effect of continuous feature on target |
-| Chi-squared | `"chi2"` | Classification  -  independence test for categorical/binned features |
+| ANOVA F-score | `"anova"` | Regression: linear effect of continuous feature on target |
+| Chi-squared | `"chi2"` | Classification: independence test for categorical/binned features |
 | Distance correlation | `"dcor"` | Zero if and only if independent; sees non-monotonic relationships |
 | Dependence profile | `"profile"` | Every measure at once, with the gap a linear summary misses |
 
 :::{admonition} Choosing a method
 :class: tip
 
-For energy forecasting with continuous features, **Spearman** is a safe default (robust, interpretable). Add **xi-correlation** or **PPS** when you suspect non-monotonic relationships (e.g. solar generation vs. temperature in high-irradiance regimes). Use **MI** to catch interactions that linear methods miss.
+For energy forecasting with continuous features, **Spearman** is a safe default (robust, interpretable). Add **xi-correlation** or **PPS** when non-monotonic relationships are suspected (e.g. solar generation vs. temperature under high irradiance). Use **MI** to catch interactions that linear methods miss.
 
-When you need to know not just *whether* two variables are related but whether a linear summary of that relationship is safe, use **`"profile"`**. Pearson and Spearman both pass through zero on a V-shaped relationship, so a near-zero correlation is not evidence of independence; **`"dcor"`** is zero only under genuine independence, and the `nonlinear_gap` column reports the difference.
+To learn not just *whether* two variables are related but whether a linear summary of that relationship is safe, use **`"profile"`**. Pearson and Spearman both pass through zero on a V-shaped relationship, so a near-zero correlation is not evidence of independence; **`"dcor"`** is zero only under genuine independence, and the `nonlinear_gap` column reports the difference.
 :::
 
 ---
@@ -95,7 +95,7 @@ scores = rank_correlation(
     method="spearman",  # "pearson" | "spearman" | "kendall"
     threshold=0.2,  # optional: drop features below this absolute score
 )
-# Returns DataFrame with columns: feature, target, correlation  -  sorted descending
+# Returns DataFrame with columns feature, target and correlation, sorted descending
 ```
 
 ### `compute_anova_f`
@@ -131,7 +131,7 @@ scores = compute_chi2(
 
 ### `compute_xicorr`
 
-Computes Chatterjee's Xi-correlation  -  a non-parametric measure that is zero for independent variables and tends to one for functional (deterministic) relationships. Unlike Pearson/Spearman, it detects non-monotonic dependencies.
+Computes Chatterjee's Xi-correlation, a non-parametric measure that is zero for independent variables and tends to one for functional (deterministic) relationships. Unlike Pearson/Spearman, it detects non-monotonic dependencies.
 
 ```python
 from twiga.core.stats import compute_xicorr
@@ -155,8 +155,8 @@ from twiga.core.stats import distance_correlation
 x = np.random.default_rng(0).normal(size=1000)
 y = x**2  # a real relationship, but not a monotone one
 
-np.corrcoef(x, y)[0, 1]  # ~0.00  -  Pearson sees nothing
-distance_correlation(x, y)  # ~0.54  -  the dependence is there
+np.corrcoef(x, y)[0, 1]  # ~0.00: Pearson sees nothing
+distance_correlation(x, y)  # ~0.54: the dependence is there
 ```
 
 The estimator builds two `n x n` distance matrices, so cost is quadratic in the sample size. Samples above `max_samples` (default 2000) are subsampled without replacement, which adds variance to the estimate but no bias. Use `compute_distance_correlation` to apply it across many features and get a tidy frame back.
@@ -199,7 +199,7 @@ Returns `pearson`, `spearman`, `xicor`, `mutual_info`, `distance_corr` and `nonl
 | ghi | 0.658 | 0.497 | 0.523 | 0.348 | 0.659 | 0.001 |
 | p_kw | 0.016 | -0.102 | 0.137 | 0.180 | 0.235 | **0.219** |
 
-Irradiance is adequately summarised by a correlation; active power is not. Both Pearson and Spearman sit near zero, yet the two variables are clearly dependent.
+Irradiance is adequately summarised by a correlation; active power is not. Both Pearson and Spearman sit near zero, yet the two variables are strongly dependent.
 
 ---
 
@@ -222,7 +222,7 @@ scores = compute_mutual_information(
 
 ### `compute_ppscore`
 
-Computes the Predictive Power Score (PPS)  -  an asymmetric, normalised score in [0, 1] that measures how well a feature predicts a target using a decision tree. A score of 0 means no predictive value; 1 means perfect prediction.
+Computes the Predictive Power Score (PPS): an asymmetric, normalised score in [0, 1] that measures how well a feature predicts a target using a decision tree. A score of 0 means no predictive value; 1 means perfect prediction.
 
 ```python
 from twiga.core.stats import compute_ppscore
@@ -289,7 +289,7 @@ recs = recommend_predictive_lags(
     top_k=3,  # top-3 lags per feature
     min_score=0.01,  # optional: drop near-zero associations
 )
-# Returns: feature, lag, score, rank - all rows have lag >= 48
+# Returns feature, lag, score and rank; every row has lag >= 48
 safe_lags = recs.groupby("feature")["lag"].apply(list).to_dict()
 # e.g. {"temperature": [48, 50, 52], "irradiance": [48, 96, 144]}
 ```
@@ -310,7 +310,7 @@ pipeline_config = DataPipelineConfig(
 :::{admonition} Method choice
 :class: tip
 
-Use `method="mi"` (default) for a general dependency scan. It captures any type of statistical relationship and is non-negative. Use `method="xi"` (Chatterjee Xi) when you want to detect non-monotonic patterns, such as a feature whose effect reverses direction at certain thresholds.
+Use `method="mi"` (default) for a general dependency scan. It captures any type of statistical relationship and is non-negative. Use `method="xi"` (Chatterjee Xi) to detect non-monotonic patterns, such as a feature whose effect reverses direction at certain thresholds.
 :::
 
 ---
@@ -382,7 +382,7 @@ top_features, scores = select_top_features(
 :::{admonition} When to use weighted Borda
 :class: tip
 
-Use `"weighted_borda"` when your feature set contains many linear predictors (e.g. lag features, rolling means) alongside non-linear candidates (interaction terms, categorical encodings). Equal-weight Borda will systematically favour the linear cluster. Weighted Borda restores balance by down-weighting rankers that add redundant information.
+Use `"weighted_borda"` when the feature set contains many linear predictors (e.g. lag features, rolling means) alongside non-linear candidates (interaction terms, categorical encodings). Equal-weight Borda will systematically favour the linear cluster. Weighted Borda restores balance by down-weighting rankers that add redundant information.
 :::
 
 ### `compute_rf_importance`
@@ -410,14 +410,14 @@ importance_df = compute_rf_importance(
 ```python
 from twiga.core.stats import adf_test, kpss_test
 
-# Augmented Dickey-Fuller - H0: unit root present (non-stationary)
+# Augmented Dickey-Fuller, H0: unit root present (non-stationary)
 # Returns the raw statsmodels result tuple: (stat, p_value, n_lags, n_obs, critical_values)
 adf_result = adf_test(series, maxlag=None, regression="c", autolag="BIC")
 stat, p_val, n_lags, n_obs, crit = adf_result
 print(f"ADF stat={stat:.4f}  p={p_val:.4f}")
 # p < 0.05 → reject H0 → evidence of stationarity
 
-# KPSS - H0: series IS stationary (level or trend)
+# KPSS, H0: series IS stationary (level or trend)
 # Returns: (stat, p_value, n_lags, critical_values)
 kpss_result = kpss_test(series, regression="c", maxlag=None)
 stat, p_val, n_lags, crit = kpss_result
@@ -437,7 +437,7 @@ Use both tests together for a stronger conclusion:
 | Reject H0 (p < 0.05) | Fail to reject H0 (p ≥ 0.05) | Stationary <i class="bi bi-check-circle-fill" style="color:#198754"></i> |
 | Fail to reject H0 | Reject H0 | Non-stationary (unit root) <i class="bi bi-x-circle-fill" style="color:#dc3545"></i> |
 | Reject H0 | Reject H0 | Trend-stationary or structural break <i class="bi bi-exclamation-triangle-fill" style="color:#fd7e14"></i> |
-| Fail to reject H0 | Fail to reject H0 | Inconclusive - more data needed |
+| Fail to reject H0 | Fail to reject H0 | Inconclusive: more data needed |
 
 :::
 
@@ -448,7 +448,7 @@ Use both tests together for a stronger conclusion:
 ```python
 from twiga.core.stats import get_trend_seasonality
 
-# Single seasonality - daily cycle at 30-min resolution (48 samples/day)
+# Single seasonality: daily cycle at 30-min resolution (48 samples/day)
 result = get_trend_seasonality(
     series,
     periods=[48],
@@ -456,7 +456,7 @@ result = get_trend_seasonality(
 )
 # result.columns → ["Daily", "Trend", "Residual"]
 
-# Multiple seasonalities - daily + weekly
+# Multiple seasonalities: daily + weekly
 result = get_trend_seasonality(
     series,
     periods=[48, 336],  # 336 = 48 * 7
@@ -477,7 +477,7 @@ statsmodels silently drops any period that exceeds half the series length.  Twig
 
 | Parameter | Default | Effect |
 | --- | --- | --- |
-| `iterate` | `3` | Outer MSTL iterations - more = smoother but slower |
+| `iterate` | `3` | Outer MSTL iterations: more = smoother but slower |
 | `seasonal_deg` | `0` | LOESS degree for seasonal smoother (0 = constant, 1 = linear) |
 | `inner_iter` | `2` | STL inner loop iterations |
 | `outer_iter` | `0` | STL robustness iterations (> 0 downweights outliers) |
@@ -524,16 +524,16 @@ from twiga.core.stats import (
     get_entropy_parameters,
 )
 
-# Permutation entropy  -  fast, robust to noise
+# Permutation entropy: fast, robust to noise
 pe = get_permutation_entropy(series, order=3, delay=1, normalize=True)
 
-# Approximate entropy  -  regularity measure
+# Approximate entropy: regularity measure
 ae = get_approx_entropy(series, order=2, metric="chebyshev")
 
-# Sample entropy  -  less biased than ApEn for short series
+# Sample entropy: less biased than ApEn for short series
 se = get_sample_entropy(series, order=2, metric="chebyshev")
 
-# Hurst exponent  -  long-range dependence (0.5 = random walk, >0.5 = trending)
+# Hurst exponent: long-range dependence (0.5 = random walk, >0.5 = trending)
 h = get_hurst_exponent(series)
 
 # Detrended Fluctuation Analysis exponent
@@ -553,6 +553,73 @@ params = get_entropy_parameters(series)
 
 ---
 
+## Memory of a Reference Forecast
+
+A reference forecast is a weighted sum of past values: the previous day, the previous week, a two-week mean or exponential smoothing each choose different weights. The effective memory, one over the sum of squared weights, counts the independent observations those weights are worth. Two laws then say when repeating a value beats averaging. Under squared error, a repeated value beats the mean when the remainder's autocorrelation at the repeated lag exceeds one half. When a daily cycle explains a share `F` of the variance, the previous day beats a flat mean when `2 * (1 - rho) * (1 - F) < 1`.
+
+```python
+from twiga.core.stats.memory import (
+    blend_error,
+    components,
+    effective_memory,
+    kernel,
+    lead_law,
+    reference_ratio,
+    repeat_error,
+)
+
+effective_memory(kernel("Previous day", 336, period=24))  # 1.0: one observation
+effective_memory(kernel("Mean of two weeks", 336, period=24))  # 336.0
+effective_memory(kernel("Smoothing", 336, weight=0.3))  # 5.67, close to (2 - 0.3) / 0.3
+
+repeat_error(0.7)  # 0.6: a repeated value, in units of the remainder variance
+blend_error(0.7)  # 0.51: the best blend of the last value and the mean
+reference_ratio(0.6, 0.3)  # 0.56, below 1: the previous day beats a flat mean
+
+# Test the law on a half-hourly series, inside 14-day windows
+law = components(load.to_numpy(), per_day=48, window=14)
+law["predicted"], law["measured_level_removed"]
+
+# The same law along the lead time, over several series (columns)
+table = lead_law(panel.to_numpy(), origins, lookback=336, leads=48)
+```
+
+`components` returns the predicted ratio of the previous day's error to the flat mean's error beside the measured one, so the gap shows how far the series departs from the law. `lead_law` returns one row per lead: the mean autocorrelation, the predicted ratio `2 * (1 - rho)` and the measured ratios under squared and absolute error.
+
+---
+
+## Stockouts and Censored Demand
+
+A shop records the sale, not the demand. While a shelf is empty the sale is zero or low although demand was there. Such a period is censored, and a forecast trained on it is biased downward. Data without stock records use a proxy: a long run of zero sales while the item is listed at a price.
+
+```python
+from twiga.core.stats import censored_periods, stockout_rule_check, stockout_profile, availability_effect
+
+# sales and listed are (series, periods) arrays; listed marks periods with a price
+censored = censored_periods(sales, listed, min_run=28)  # True inside runs of 28 or more zero-sale days
+
+# On data with a true flag, how far the proxy can be trusted
+stockout_rule_check(sales, stockout, min_runs=(2, 4, 8))  # flagged share, precision and recall per run length
+
+# On a long panel with a stockout column
+profile = stockout_profile(panel)  # share per series, share over time, number of runs of each length
+availability_effect(panel)  # sales on the first periods out and back in stock, over the in-stock mean
+```
+
+| Function | Purpose |
+| --- | --- |
+| `long_runs(flags, min_length)` | Marks the periods inside runs of at least `min_length` flagged periods, row by row. |
+| `run_lengths(flags)` | Length of every run of flagged periods; a run never continues into the next series. |
+| `censored_periods(sales, listed, min_run)` | The zero-run proxy, from each series' first sale on; a missing sale is not a zero. |
+| `stockout_rule_check(sales, stockout, min_runs)` | Precision and recall of the proxy against a true flag. |
+| `stockout_profile(panel)` | How often and for how long series are out of stock. |
+| `out_of_stock_sales(panel)` | What out-of-stock periods still sell, against in-stock periods. |
+| `availability_effect(panel)` | Sales on the first and later periods out of stock and the first two periods back. |
+
+On the VN2 weekly panel, the flagged share of a zero run of two weeks is 0.269, with precision 0.133 and recall 0.883. A run of eight weeks gives precision 0.343 and recall 0.363. A long run is a more certain stockout but misses most of them.
+
+---
+
 ## Residual Diagnostics
 
 After model fitting, residual diagnostics help identify influential observations and model misspecification.
@@ -564,11 +631,11 @@ from twiga.core.stats import (
     get_standardized_residual,
 )
 
-# Cook's distance  -  influence of each observation on fitted coefficients
+# Cook's distance: influence of each observation on fitted coefficients
 cd = cooks_distance(fitted_values, residuals, n_params)
 # Returns np.ndarray; values > 4/n are typically flagged
 
-# Leverage  -  how far each point is from the design-matrix centroid
+# Leverage: how far each point is from the design-matrix centroid
 lev = leverage_statistic(X)
 # Returns np.ndarray of hat-matrix diagonals
 
@@ -679,10 +746,24 @@ X, y = prepare_data(df, target="load_mw", features=feature_columns)
 .. autofunction:: twiga.core.stats.entropy.get_hurst_exponent
 ```
 
+### Memory of a reference forecast
+
+```{eval-rst}
+.. automodule:: twiga.core.stats.memory
+   :members:
+```
+
 ### Residual diagnostics
 
 ```{eval-rst}
 .. autofunction:: twiga.core.stats.residual.cooks_distance
+```
+
+### Stockouts and censored demand
+
+```{eval-rst}
+.. automodule:: twiga.core.stats.stockout
+   :members:
 ```
 
 **Next:** [Data Pipeline](data-pipeline.md) | [Metrics](metrics.md) | [Visualization](../advanced/visualization.md)

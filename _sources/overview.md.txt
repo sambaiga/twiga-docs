@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Twiga is built around a single entry point  -  `TwigaForecaster`  -  that delegates
+Twiga is built around a single entry point, `TwigaForecaster`, that delegates
 to six independent subsystems. Every component is configured through a validated
 Pydantic dataclass: serialisable, diffable, and directly wired to Optuna search
 spaces for hyperparameter optimisation.
@@ -10,20 +10,10 @@ spaces for hyperparameter optimisation.
 ## System Map
 
 The diagram traces how data and configuration flow through each subsystem.
-Color bands correspond to the subsystem cards below.
+Teal marks the data and model core, orange the parts that quantify uncertainty, and slate the parts that evaluate and deploy a forecaster.
 
 ```{mermaid}
-%%{init: {"theme": "base", "themeVariables": {
-  "primaryColor":       "#e0f4f7",
-  "primaryBorderColor": "#0f718e",
-  "primaryTextColor":   "#1c2429",
-  "lineColor":          "#069fac",
-  "clusterBkg":         "#f5f9fa",
-  "clusterBorder":      "#c8e0e5",
-  "fontFamily":         "Lato, Helvetica Neue, Arial, sans-serif",
-  "fontSize":           "14px"
-}}}%%
-graph TD
+flowchart LR
     FC(["<b>TwigaForecaster</b><br/>fit · predict · evaluate · tune · backtest · calibrate"])
 
     subgraph PIPE ["① Data Pipeline"]
@@ -64,23 +54,15 @@ graph TD
     FC --> CONF
     FC --> MLOP
 
-    classDef core  fill:#0f718e,stroke:#085f78,color:#ffffff,font-weight:bold
-    classDef pipe  fill:#ddf3f7,stroke:#0f718e,color:#1c2429
-    classDef model fill:#ddf3f7,stroke:#0f718e,color:#1c2429
-    classDef prob  fill:#c8eaf2,stroke:#069fac,color:#1c2429
-    classDef bt    fill:#fef3e2,stroke:#e07b39,color:#1c2429
-    classDef met   fill:#e8f0fe,stroke:#5c6bc0,color:#1c2429
-    classDef conf  fill:#e8f7ef,stroke:#2e9e6b,color:#1c2429
-    classDef mlops fill:#fce4ec,stroke:#c2185b,color:#1c2429
+    classDef core   fill:#0B6470,stroke:#0B6470,color:#FFFFFF,font-weight:bold
+    classDef build  fill:#E7F0F1,stroke:#0B6470,color:#1E293B
+    classDef uncert fill:#FDF0EA,stroke:#E26029,color:#1E293B
+    classDef assess fill:#F8FAFC,stroke:#64748B,color:#1E293B
 
     class FC core
-    class DP1,DP2,DP3 pipe
-    class ML,NN model
-    class PH prob
-    class BT bt
-    class ME met
-    class CP conf
-    class MO mlops
+    class DP1,DP2,DP3,ML,NN build
+    class PH,CP uncert
+    class BT,ME,MO assess
 ```
 
 ---
@@ -95,13 +77,12 @@ graph TD
 
 Feature engineering and data preparation driven by `DataPipelineConfig`.
 
-- **Autoregressive features**  -  configurable lag and rolling-window statistics
-- **Temporal encoding**  -  calendar fields, sine/cosine cyclical transforms
-- **Scaling**  -  per-target normalisation with inverse-transform on output
-- **Sequences**  -  sliding-window arrays for neural model input
+- **Autoregressive features**: configurable lag and rolling-window statistics
+- **Temporal encoding**: calendar fields, sine/cosine cyclical transforms
+- **Scaling**: per-target normalisation with inverse-transform on output
+- **Sequences**: sliding-window arrays for neural model input
 
-+++
-{doc}`User Guide → Data Pipeline <core/data-pipeline>`
+Read more: {doc}`Data Pipeline <core/data-pipeline>`
 :::
 
 :::{grid-item-card} Model Registry
@@ -109,13 +90,12 @@ Feature engineering and data preparation driven by `DataPipelineConfig`.
 
 One `TwigaForecaster` interface across every model type.
 
-- **ML**  -  CatBoost, XGBoost, LightGBM, Linear, and QR/Gaussian variants
-- **Neural**  -  MLPF, MLPGAM, MLPGAF, NHITS, RNN
-- **Probabilistic heads**  -  Normal, Laplace, Gamma, Beta, StudentT, QR, FPQR, CRC
+- **ML**: CatBoost, XGBoost, LightGBM, Linear, and QR/Gaussian variants
+- **Neural**: MLPF, MLPGAM, MLPGAF, NHITS, RNN
+- **Probabilistic heads**: Normal, Laplace, Gamma, Beta, StudentT, QR, FPQR, CRC
 - Access via `get_model(name, domain="ml"|"nn")`
 
-+++
-{doc}`Models → Overview <models/index>`
+Read more: {doc}`Models → Overview <models/index>`
 :::
 
 :::{grid-item-card} Time-Based CV
@@ -123,13 +103,12 @@ One `TwigaForecaster` interface across every model type.
 
 Walk-forward cross-validation with no data leakage.
 
-- **Expanding window**  -  grows training set at each fold
-- **Rolling window**  -  fixed-size sliding training set
+- **Expanding window**: grows training set at each fold
+- **Rolling window**: fixed-size sliding training set
 - Configurable `split_freq`, `train_size`, `test_size`, `gap`, `stride`
 - Config: `ExperimentConfig`
 
-+++
-{doc}`User Guide → Backtesting <core/backtesting>`
+Read more: {doc}`Backtesting <core/backtesting>`
 :::
 
 :::{grid-item-card} Evaluation Metrics
@@ -137,12 +116,11 @@ Walk-forward cross-validation with no data leakage.
 
 Comprehensive scoring for every forecast type.
 
-- **Point**  -  MAE, RMSE, CORR, WMAPE, SMAPE, NBIAS
-- **Interval**  -  Coverage, Mean Width, Winkler score
-- **Probabilistic**  -  CRPS, Log-score, Expected Calibration Error
+- **Point**: MAE, RMSE, CORR, WMAPE, SMAPE, NBIAS
+- **Interval**: Coverage, Mean Width, Winkler score
+- **Probabilistic**: CRPS, Log-score, Expected Calibration Error
 
-+++
-{doc}`User Guide → Metrics <core/metrics>`
+Read more: {doc}`Metrics <core/metrics>`
 :::
 
 :::{grid-item-card} Conformal Prediction
@@ -150,13 +128,12 @@ Comprehensive scoring for every forecast type.
 
 Distribution-free prediction intervals on any trained model.
 
-- Works with every model in the registry  -  including plain point-forecast ML
-- Finite-sample marginal coverage guarantee  -  no distributional assumptions
+- Works with every model in the registry, including plain point-forecast ML
+- Finite-sample marginal coverage guarantee: no distributional assumptions
 - One call after training: `forecaster.calibrate(cal_df)`
 - Config: `ConformalConfig`
 
-+++
-{doc}`Probabilistic → Conformal Prediction <probabilistic/conformal-prediction>`
+Read more: {doc}`Probabilistic → Conformal Prediction <probabilistic/conformal-prediction>`
 :::
 
 :::{grid-item-card} MLOps Stack
@@ -164,14 +141,13 @@ Distribution-free prediction intervals on any trained model.
 
 From first training run to drift-triggered retraining in production.
 
-- **TwigaTracker**  -  MLflow run logging, dataset lineage, PyFunc artefacts
-- **Checkpoints**  -  versioned model + pipeline persistence with manifest
-- **ForecastMonitor**  -  Evidently drift detection and performance tracking
-- **FastAPI**  -  async REST service: `/predict`, `/monitor/*`, `/reload`
-- **Prefect**  -  scheduled drift-check → retrain → promote → hot-reload flow
+- **TwigaTracker**: MLflow run logging, dataset lineage, PyFunc artefacts
+- **Checkpoints**: versioned model + pipeline persistence with manifest
+- **ForecastMonitor**: Evidently drift detection and performance tracking
+- **FastAPI**: async REST service: `/predict`, `/monitor/*`, `/reload`
+- **Prefect**: scheduled drift-check → retrain → promote → hot-reload flow
 
-+++
-{doc}`MLOps → Overview <mlops/index>`
+Read more: {doc}`MLOps → Overview <mlops/index>`
 :::
 
 ::::
@@ -199,7 +175,7 @@ From first training run to drift-triggered retraining in production.
 ## Design Principles
 
 **Configuration-as-code**
-: Every component  -  data pipeline, model, CV strategy, conformal calibration  -  is
+: Every component (data pipeline, model, CV strategy, conformal calibration) is
   configured through a Pydantic dataclass with field-level validation. Configs are
   JSON-serialisable, diffable, and wired directly to Optuna search spaces for
   hyperparameter optimisation.
@@ -215,11 +191,11 @@ From first training run to drift-triggered retraining in production.
   `TwigaForecaster` handles both transparently.
 
 **Post-hoc calibration**
-: Conformal prediction is applied *after* training  -  no backbone changes, no
+: Conformal prediction is applied *after* training: no backbone changes, no
   retraining, no distributional assumptions. It upgrades any point-forecast model
   to coverage-guaranteed interval forecasts in a single `calibrate()` call.
 
 **Typed contracts at every boundary**
 : All inter-module interfaces use typed dataclasses or Pydantic models  -
-  `RawPrediction`, `TrainingResult`, `RetrainingResult`, `DriftSummary`  -  so
+  `RawPrediction`, `TrainingResult`, `RetrainingResult`, `DriftSummary`: so
   there are no raw `dict[str, Any]` boundaries to misinterpret.

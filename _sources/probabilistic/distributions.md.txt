@@ -1,7 +1,6 @@
 # Distribution Families
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
 - `twiga/distributions/nn/parametric.py`
 - `twiga/distributions/nn/quantile.py`
@@ -9,14 +8,14 @@
 - `twiga/distributions/nn/fpqr/diagnostics.py`
 - `twiga/distributions/nn/residual_conformal.py`
 - `twiga/models/nn/prob/core.py`
-- `twiga/models/ml/gausscatboost_model.py`  -  `GAUSSCATBOOSTConfig` / `GAUSSCATBOOSTModel`
-- `twiga/models/ml/ngboostnormal_model.py`  -  `NGBOOSTNORMALConfig` / `NGBOOSTNORMALModel`
-- `twiga/models/ml/ngboostlognormal_model.py`  -  `NGBOOSTLOGNORMALConfig` / `NGBOOSTLOGNORMALModel`
-- `twiga/models/ml/ngboostexponential_model.py`  -  `NGBOOSTEXPONENTIALConfig` / `NGBOOSTEXPONENTIALModel`
-- `twiga/models/ml/prob/base_ngboost.py`  -  `BaseNGBoostRegressor`
+- `twiga/models/ml/gausscatboost_model.py`: `GAUSSCATBOOSTConfig` / `GAUSSCATBOOSTModel`
+- `twiga/models/ml/ngboostnormal_model.py`: `NGBOOSTNORMALConfig` / `NGBOOSTNORMALModel`
+- `twiga/models/ml/ngboostlognormal_model.py`: `NGBOOSTLOGNORMALConfig` / `NGBOOSTLOGNORMALModel`
+- `twiga/models/ml/ngboostexponential_model.py`: `NGBOOSTEXPONENTIALConfig` / `NGBOOSTEXPONENTIALModel`
+- `twiga/models/ml/prob/base_ngboost.py`: `BaseNGBoostRegressor`
 - `twiga/distributions/ml/utils.py`
 
-</details>
+::::
 
 Twiga implements several distribution families for probabilistic neural forecasting. All NN distributions slot into the composable **backbone/head architecture** described below.
 
@@ -31,21 +30,21 @@ graph LR
     HEAD --> OUT["Distribution Parameters\n(loc, scale) / quantiles / …"]
 ```
 
-**Backbone contract**  -  any backbone must implement:
+**Backbone contract**: any backbone must implement:
 
-- `encode(x) → Tensor`  -  maps raw input `(B, T, F)` to latent `(B, encode_size)`
-- `encode_size: int` property  -  width of the latent vector
-- `penalty_dict(epoch) → dict`  -  returns regularisation terms (Lasso, gate sparsity …)
+- `encode(x) → Tensor`: maps raw input `(B, T, F)` to latent `(B, encode_size)`
+- `encode_size: int` property: width of the latent vector
+- `penalty_dict(epoch) → dict`: returns regularisation terms (Lasso, gate sparsity …)
 
-**Head contract**  -  any distribution head must implement:
+**Head contract**: any distribution head must implement:
 
-- `forward(z) → tuple`  -  maps latent `z` to distribution parameters
-- `step(z, y, metric_fn, epoch) → (loss, metric)`  -  computes training loss in one call
+- `forward(z) → tuple`: maps latent `z` to distribution parameters
+- `step(z, y, metric_fn, epoch) → (loss, metric)`: computes training loss in one call
 
 `ProbabilisticModel` (a `LightningModule`) wires them together and automatically injects `hidden_size=backbone.encode_size` into the head constructor so callers never specify it manually.
 
 ```python
-# Under the hood  -  TwigaForecaster does this for you when you pass a config like MLPFNormalConfig
+# Under the hood: TwigaForecaster does this for a config such as MLPFNormalConfig
 from twiga.models.nn.prob.core import ProbabilisticModel
 from twiga.models.nn.net.mlpf import MLPFNetwork
 from twiga.distributions.nn.parametric import NormalDistribution
@@ -59,7 +58,7 @@ model = ProbabilisticModel(
 )
 ```
 
-Adding a new distribution requires implementing only the head interface  -  the backbone and training loop are unchanged.
+Adding a new distribution requires implementing only the head interface: the backbone and training loop are unchanged.
 
 
 ## NN Distributions
@@ -256,7 +255,7 @@ result = dist.forecast(z)
 :::{admonition} FPQR vs QR
 :class: note
 
-`QRDistribution` predicts at a fixed, user-specified quantile grid. `FPQRDistribution` learns the quantile levels jointly with the forecast values, adapting the grid per sample. The proposal loss plus entropy regularisation encourages diverse, well-spread coverage. Use FPQR when you want the model to discover the most informative quantile levels automatically.
+`QRDistribution` predicts at a fixed, user-specified quantile grid. `FPQRDistribution` learns the quantile levels jointly with the forecast values, adapting the grid per sample. The proposal loss plus entropy regularisation encourages diverse, well-spread coverage. Use FPQR for a model that discovers the most informative quantile levels automatically.
 :::
 
 The training loss combines three terms:
@@ -269,9 +268,9 @@ where $\mathbb{H}$ is the entropy of the proposed quantile distribution, acting 
 
 The entropy term above guards against grid collapse *during training*, computed per batch, per
 training step. After training, `twiga.distributions.nn.fpqr.diagnostics.quantile_fraction_diagnostics`
-answers the complementary question: did the learned grid actually end up informative, evaluated
+answers the complementary question: did the learned grid end up informative, evaluated
 over a full set of forecast windows rather than one batch? A proposal network that collapsed to a
-near-uniform grid is functionally equivalent to fixed-grid quantile regression, so this is a cheap
+near-uniform grid is functionally equivalent to fixed-grid quantile regression, so this is an inexpensive
 check to run before relying on results built on top of the adaptive mechanism.
 
 ```python
@@ -296,7 +295,7 @@ Two variants exist, differing only in how $\mu$ is computed:
 | Class | Backbone family | Mu path |
 |---|---|---|
 | `CRCDistribution` | MLPF, NHiTS, RNN | Linear projection from latent `z (B, hidden_size)` → `(B, H×O)` |
-| `AdditiveCRCDistribution` | MLPGAM, MLPGAF | `encode()` already returns the additive mean directly - no projection, preserving the GAM decomposition |
+| `AdditiveCRCDistribution` | MLPGAM, MLPGAF | `encode()` already returns the additive mean directly: no projection, preserving the GAM decomposition |
 
 **Loss function:**
 
@@ -343,7 +342,7 @@ loss = crc.get_log_likelihood(mu, sigma, y)  # sigma calibration loss only (not 
 # Sigma-only step (stage 2 of two-stage training)
 loss, metric = crc.step_sigma(z, y, metric_fn)
 
-# Additive backbone (MLPGAM, MLPGAF) - mu_layer is Identity, no linear projection
+# Additive backbone (MLPGAM, MLPGAF): mu_layer is Identity, no linear projection
 add_crc = AdditiveCRCDistribution(
     num_target_output=1,
     hidden_dim=256,  # internal sigma MLP width (independent of H*O)
@@ -355,7 +354,7 @@ mu, sigma = add_crc(z)  # z shape (B, H*O); mu = reshape(z), sigma from Residual
 :::{admonition} CRC vs post-hoc conformal
 :class: note
 
-Post-hoc conformal prediction (see [Conformal Prediction](conformal-prediction.md)) wraps any already-trained model and provides finite-sample coverage guarantees. CRC bakes the calibration objective directly into training - no separate calibration split needed - but the coverage guarantee is empirical rather than distribution-free. CRC typically produces tighter intervals when the signal-to-noise ratio is high.
+Post-hoc conformal prediction (see [Conformal Prediction](conformal-prediction.md)) wraps any already-trained model and provides finite-sample coverage guarantees. CRC bakes the calibration objective directly into training (no separate calibration split is needed), but the coverage guarantee is empirical rather than distribution-free. CRC typically produces tighter intervals when the signal-to-noise ratio is high.
 :::
 
 
@@ -416,7 +415,7 @@ config = GAUSSCATBOOSTConfig(
 :::{admonition} Uncertainty decomposition
 :class: info
 
-`predict_with_uncertainty()` returns three components per output step: `mean` (predicted μ), `knowledge_uncertainty` (epistemic - variance across virtual ensemble snapshots), and `data_uncertainty` (aleatoric - the mean predicted variance σ²).
+`predict_with_uncertainty()` returns three components per output step: `mean` (predicted μ), `knowledge_uncertainty` (epistemic: variance across virtual ensemble snapshots), and `data_uncertainty` (aleatoric: the mean predicted variance σ²).
 :::
 
 ### NGBoost
@@ -503,7 +502,7 @@ config = NGBOOSTEXPONENTIALConfig(n_estimators=400)
 :::{admonition} LogScore vs CRPScore
 :class: tip
 
-`LogScore` maximises the predictive log-likelihood - faster and often better-calibrated for in-distribution data. `CRPScore` (Continuous Ranked Probability Score) is more robust to distributional shift and outliers but typically slower to converge.
+`LogScore` maximises the predictive log-likelihood: faster and often better-calibrated for in-distribution data. `CRPScore` (Continuous Ranked Probability Score) is more robust to distributional shift and outliers but typically slower to converge.
 :::
 
 
@@ -620,10 +619,10 @@ train_config = ExperimentConfig(
     project_name="GaussianForecast",
 )
 
-# Gaussian CatBoost - fast, single model via RMSEWithUncertainty
+# Gaussian CatBoost: fast, single model via RMSEWithUncertainty
 gauss_config = GAUSSCATBOOSTConfig(task_type="CPU", virtual_ensembles_count=10)
 
-# NGBoost Normal - joint optimisation of μ and σ
+# NGBoost Normal: joint optimisation of μ and σ
 ngboost_config = NGBOOSTNORMALConfig(n_estimators=300, learning_rate=0.05)
 
 forecaster = TwigaForecaster(
@@ -650,7 +649,7 @@ for model_name, (lower, point, upper) in interval_dict.items():
    :show-inheritance:
 ```
 
-### Parametric heads - standard backbones
+### Parametric heads: standard backbones
 
 ```{eval-rst}
 .. autoclass:: twiga.distributions.nn.parametric.NormalDistribution
@@ -682,12 +681,12 @@ for model_name, (lower, point, upper) in interval_dict.items():
    :show-inheritance:
 ```
 
-### Bayesian heads - epistemic uncertainty
+### Bayesian heads: epistemic uncertainty
 
 The heads above are deterministic maps onto distribution parameters, so they
 express **aleatoric** uncertainty: irreducible noise in the target.  The Bayesian
 heads place a distribution over their own weights, so repeated forward passes
-differ and express **epistemic** uncertainty -- what the model does not know, which
+differ and express **epistemic** uncertainty: what the model does not know, which
 more data could reduce.  Both components are reported separately by
 ``forecast()`` as ``scale_noiseless`` and ``scale_noise``, and combined in
 quadrature as ``scale``.
@@ -735,7 +734,7 @@ default** and reported as separate loss components when enabled.
 
 ``sampled_pinball_loss`` reduces the posterior draws to the central interval's
 two quantile levels and applies the pinball loss, which is *consistent* for
-those levels -- it can safely shape the interval.
+those levels: it can safely shape the interval.
 
 ``coverage_width_loss`` penalises the squared deviation of a smoothed coverage
 rate from nominal, plus mean width.  It is a **heuristic regulariser, not a
@@ -749,7 +748,7 @@ alongside a consistent objective, never as the sole training signal.
 .. autofunction:: twiga.distributions.nn.custom_loss.coverage_width_loss
 ```
 
-### Parametric heads - additive backbones (MLPGAM / MLPGAF)
+### Parametric heads: additive backbones (MLPGAM / MLPGAF)
 
 These variants receive the pre-summed additive mean directly from the backbone
 instead of a latent vector, preserving the GAM decomposition.

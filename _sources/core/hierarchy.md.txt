@@ -1,13 +1,12 @@
 # Hierarchical Forecasting
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
-- `twiga/hierarchy/structure.py` - `aggregate_panel`, `aggregate_levels`, `level_key`
-- `twiga/hierarchy/alignment.py` - `align_to_level`, `alignment_multipliers`
-- `twiga/hierarchy/reconcile.py` - `reconcile`, `Hierarchy`, `naive_residuals`, `shrunk_covariance`
+- `twiga/hierarchy/structure.py`: `aggregate_panel`, `aggregate_levels`, `level_key`
+- `twiga/hierarchy/alignment.py`: `align_to_level`, `alignment_multipliers`
+- `twiga/hierarchy/reconcile.py`: `reconcile`, `Hierarchy`, `naive_residuals`, `residual_incoherence`, `shrunk_covariance`
 
-</details>
+::::
 
 Products roll up into departments, stores and a total, and a plan is needed at every level. `twiga.hierarchy` offers two ways to make forecasts agree across levels: **top-down alignment** to one reference level, and **reconciliation** of forecasts made at every level.
 
@@ -157,14 +156,15 @@ A projection can turn small product forecasts negative.
 ### Usage
 
 ```python
-from twiga.hierarchy import aggregate_levels, naive_residuals, reconcile
+from twiga.hierarchy import aggregate_levels, reconcile
 
 LEVELS = {"total": [], "store": ["store_id"], "store-dept": ["store_id", "dept_id"], "item-store": ["id"]}
 
 # Base forecasts at every level, one row per level, node and timestamp (and fold).
 # Forecast each aggregated panel from aggregate_levels(history, LEVELS, ["sales"], id_column="id")
 # with any twiga model, then stack the predictions with a "level" column.
-residuals = naive_residuals(history_before_origin, tags, LEVELS, "sales", id_column="id", window=24)
+# Errors of the same base models on earlier folds: level, series, timestamp, residual.
+residuals = earlier_folds.assign(residual=earlier_folds["Actual"] - earlier_folds["forecast"])
 reconciled = reconcile(
     base,
     tags,
@@ -175,13 +175,15 @@ reconciled = reconcile(
     group_columns=["Folds"],
     nonnegative="clip",
 )
-reconciled.attrs["diagnostics"]  # MinT shrinkage intensity per group
+reconciled.attrs["diagnostics"]  # MinT shrinkage intensity and residual incoherence per group
 ```
+
+The [hierarchical reconciliation tutorial](../tutorials/notebooks/23-hierarchical-reconciliation.ipynb) runs these steps on 218 M5 items, with the weights estimated from the base models' errors on earlier folds.
 
 Things to get right:
 
 - **Per-group hierarchies.** The hierarchy is built per group (e.g. per fold) from the bottom series that have a base forecast there, so the set of series may grow across folds. The aggregate base forecasts must describe that same set of series, as for alignment.
-- **Residuals.** `wls_var` and `mint_shrink` should read the in-sample residuals of the base models themselves. When those are not at hand, `naive_residuals` gives one-step (seasonal) naive errors, the scale RMSSE uses: a proxy that ranks nodes by how hard they are to forecast. Pass only history before the forecast origin.
+- **Residuals.** `wls_var` and `mint_shrink` should read the errors of the base models themselves, from before the forecast origin: in-sample residuals, or the errors of earlier backtest folds. For `wls_var` only, `naive_residuals` is a proxy: one-step (seasonal) naive errors, the scale RMSSE uses, which rank nodes by how hard they are to forecast. Do not pass them to `mint_shrink`. A naive forecast is linear, so its errors add up across the hierarchy; their correlations then drop out of the projection and `mint_shrink` returns the `wls_var` forecasts exactly. `reconcile` warns when the residuals are coherent, and `residual_incoherence` measures how far they are from it.
 - **Unobserved periods.** A product before its launch has no error, not a zero error: variances use only the periods a node was observed. Nodes with no residuals at all borrow the median variance of their level, with a warning.
 - **Enough periods for MinT.** The shrinkage needs at least 3 residual periods; with few periods relative to the number of nodes, $\hat\lambda$ is close to 1 and MinT-shrink approaches `wls_var`.
 - **Point forecasts only.** Reconciling quantiles is not a linear projection; reconcile sample paths, or the median as a point forecast.

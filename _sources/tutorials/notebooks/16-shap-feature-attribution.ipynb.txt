@@ -21,14 +21,14 @@
     "the model looks, and a (L, F) heatmap of mean |SHAP| per feature per lookback position.\n",
     "\n",
     "**Prerequisites**\n",
-    "- [01 - Getting Started](01-getting-started.ipynb)\n",
-    "- [05 - ML Point Forecasting](05-ml-point-forecasting.ipynb)\n",
+    "- [01: Getting Started](01-getting-started.ipynb)\n",
+    "- [05: ML Point Forecasting](05-ml-point-forecasting.ipynb)\n",
     "\n",
     "**Learning objectives**\n",
     "\n",
     "By the end of this notebook you will be able to:\n",
     "\n",
-    "1. Explain SHAP values for time series - flat `(B, L×F)` inputs reshaped to `(B, L, F)`, one attribution per lag per feature\n",
+    "1. Explain SHAP values for time series: flat `(B, L×F)` inputs reshaped to `(B, L, F)`, one attribution per lag per feature\n",
     "2. Use `forecaster.explain()` with `TreeExplainer` to compute SHAP values efficiently for LightGBM\n",
     "3. Rank features by mean |SHAP| averaged across samples and lookback timesteps\n",
     "4. Visualise which lookback timesteps carry the most predictive signal using the timestep attribution profile\n",
@@ -40,20 +40,20 @@
    "id": "1",
    "metadata": {},
    "source": [
-    "> **Key concept - SHAP for time series**\n",
+    "> **Key concept: SHAP for time series**\n",
     ">\n",
     "> Standard feature importance gives one number per input column. For time series forecasting,\n",
-    "> the model's input is a window of `L` past timesteps across `F` features - a flat vector of\n",
+    "> the model's input is a window of `L` past timesteps across `F` features: a flat vector of\n",
     "> `L × F` values. SHAP decomposes the prediction into one attribution per input element.\n",
     ">\n",
-    "> Twiga reshapes the flat SHAP array `(B, L*F)` back to `(B, L, F)` - giving you one\n",
+    "> Twiga reshapes the flat SHAP array `(B, L*F)` back to `(B, L, F)`: giving you one\n",
     "> attribution per sample, per lookback step, per feature. This means you can ask:\n",
     "> - Which **features** matter most overall? → average |SHAP| over B and L\n",
     "> - Which **timesteps** matter most? → average |SHAP| over B and F\n",
     "> - Which **feature at which lag** matters most? → the full (L, F) heatmap\n",
     ">\n",
     "> `past_features` (like `Ghi` and `Temperature`) are treated as features with unknown\n",
-    "> future values - only their past `L` timesteps are fed to the model, keeping the input\n",
+    "> future values, only their past `L` timesteps are fed to the model, keeping the input\n",
     "> shape a clean `(B, L, F)` with no future-covariate inflation."
    ]
   },
@@ -62,14 +62,14 @@
    "id": "2",
    "metadata": {},
    "source": [
-    "> **Key concept - TreeExplainer vs. KernelExplainer**\n",
+    "> **Key concept: TreeExplainer vs. KernelExplainer**\n",
     ">\n",
     "> SHAP provides different explainers optimised for different model families:\n",
     ">\n",
-    "> - **TreeExplainer** - exact, fast SHAP values for tree-based models (LightGBM, XGBoost,\n",
+    "> - **TreeExplainer**: exact, fast SHAP values for tree-based models (LightGBM, XGBoost,\n",
     ">   CatBoost, RandomForest). Exploits the tree structure directly. No background samples needed.\n",
-    "> - **LinearExplainer** - exact SHAP for linear models. Also fast.\n",
-    "> - **KernelExplainer** - model-agnostic, works on any black-box model. Much slower.\n",
+    "> - **LinearExplainer**: exact SHAP for linear models. Also fast.\n",
+    "> - **KernelExplainer**: model-agnostic, works on any black-box model. Much slower.\n",
     ">\n",
     "> Twiga dispatches automatically: LightGBM/XGBoost/CatBoost/RandomForest → `TreeExplainer`,\n",
     "> LinearRegression → `LinearExplainer`, anything else → `KernelExplainer`."
@@ -80,14 +80,14 @@
    "id": "3",
    "metadata": {},
    "source": [
-    "> **Key concept - mean |SHAP| importance**\n",
+    "> **Key concept: mean |SHAP| importance**\n",
     ">\n",
     "> The standard way to rank features by overall importance is to take the **mean absolute\n",
     "> SHAP value** across all samples and all lookback timesteps:\n",
     ">\n",
     "> $$\\text{importance}(f) = \\frac{1}{B \\cdot L} \\sum_{b=1}^{B} \\sum_{l=1}^{L} |\\phi_{b,l,f}|$$\n",
     ">\n",
-    "> We use absolute values because SHAP values can be positive or negative - averaging without\n",
+    "> We use absolute values because SHAP values can be positive or negative: averaging without\n",
     "> them would cause cancellation and understate importance."
    ]
   },
@@ -109,7 +109,7 @@
      "data": {
       "text/html": [
        "\n",
-       "        <div id=\"N4CEGb\"></div>\n",
+       "        <div id=\"vIogSP\"></div>\n",
        "        <script type=\"text/javascript\" data-lets-plot-script=\"library\">\n",
        "            if(!window.letsPlotCallQueue) {\n",
        "                window.letsPlotCallQueue = [];\n",
@@ -120,7 +120,7 @@
        "            (function() {\n",
        "                var script = document.createElement(\"script\");\n",
        "                script.type = \"text/javascript\";\n",
-       "                script.src = \"https://cdn.jsdelivr.net/gh/JetBrains/lets-plot@v4.10.1/js-package/distr/lets-plot.min.js\";\n",
+       "                script.src = \"https://cdn.jsdelivr.net/gh/JetBrains/lets-plot@v4.11.0/js-package/distr/lets-plot.min.js\";\n",
        "                script.onload = function() {\n",
        "                    window.letsPlotCall = function(f) {f();};\n",
        "                    window.letsPlotCallQueue.forEach(function(f) {f();});\n",
@@ -133,9 +133,9 @@
        "                    var div = document.createElement(\"div\");\n",
        "                    div.style.color = 'darkred';\n",
        "                    div.textContent = 'Error loading Lets-Plot JS';\n",
-       "                    document.getElementById(\"N4CEGb\").appendChild(div);\n",
+       "                    document.getElementById(\"vIogSP\").appendChild(div);\n",
        "                };\n",
-       "                var e = document.getElementById(\"N4CEGb\");\n",
+       "                var e = document.getElementById(\"vIogSP\");\n",
        "                e.appendChild(script);\n",
        "            })()\n",
        "        </script>\n",
@@ -149,7 +149,7 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | Imports OK\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | Imports OK\n"
      ]
     }
    ],
@@ -198,61 +198,73 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | Shape: (33553, 4)\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | Shape: (33553, 4)\n"
      ]
     },
     {
      "data": {
       "text/html": [
-       "<div id=\"eqltxnbwlu\" style=\"padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;\">\n",
+       "<div id=\"qcvafapqxa\" style=\"padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;\">\n",
        "<style>\n",
-       "#eqltxnbwlu table {\n",
+       "#qcvafapqxa table {\n",
        "          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;\n",
        "          -webkit-font-smoothing: antialiased;\n",
        "          -moz-osx-font-smoothing: grayscale;\n",
        "        }\n",
        "\n",
-       "#eqltxnbwlu thead, tbody, tfoot, tr, td, th { border-style: none !important; }\n",
+       "#qcvafapqxa thead, tbody, tfoot, tr, td, th { border-style: none !important; }\n",
        " tr { background-color: transparent !important; }\n",
-       "#eqltxnbwlu p { margin: 0 !important; padding: 0 !important; }\n",
-       " #eqltxnbwlu .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #2d3748 !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #107591 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #107591 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }\n",
-       " #eqltxnbwlu .gt_title { color: #2d3748 !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }\n",
-       " #eqltxnbwlu .gt_subtitle { color: #2d3748 !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }\n",
-       " #eqltxnbwlu .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_col_heading { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }\n",
-       " #eqltxnbwlu .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }\n",
-       " #eqltxnbwlu .gt_column_spanner_outer:first-child { padding-left: 0 !important; }\n",
-       " #eqltxnbwlu .gt_column_spanner_outer:last-child { padding-right: 0 !important; }\n",
-       " #eqltxnbwlu .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }\n",
-       " #eqltxnbwlu .gt_spanner_row { border-bottom-style: hidden !important; }\n",
-       " #eqltxnbwlu .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }\n",
-       " #eqltxnbwlu .gt_empty_group_heading { padding: 0.5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }\n",
-       " #eqltxnbwlu .gt_from_md> :first-child { margin-top: 0 !important; }\n",
-       " #eqltxnbwlu .gt_from_md> :last-child { margin-bottom: 0 !important; }\n",
-       " #eqltxnbwlu .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }\n",
-       " #eqltxnbwlu .gt_stub { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
-       " #eqltxnbwlu .gt_stub_row_group { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }\n",
-       " #eqltxnbwlu .gt_row_group_first td { border-top-width: 2px !important; }\n",
-       " #eqltxnbwlu .gt_row_group_first th { border-top-width: 2px !important; }\n",
-       " #eqltxnbwlu .gt_striped { color: #2d3748 !important; background-color: #F4F4F4 !important; }\n",
-       " #eqltxnbwlu .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #e8e8e8 !important; }\n",
-       " #eqltxnbwlu .gt_grand_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
-       " #eqltxnbwlu .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
-       " #eqltxnbwlu .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
-       " #eqltxnbwlu .gt_left { text-align: left !important; }\n",
-       " #eqltxnbwlu .gt_center { text-align: center !important; }\n",
-       " #eqltxnbwlu .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }\n",
-       " #eqltxnbwlu .gt_font_normal { font-weight: normal !important; }\n",
-       " #eqltxnbwlu .gt_font_bold { font-weight: bold !important; }\n",
-       " #eqltxnbwlu .gt_font_italic { font-style: italic !important; }\n",
-       " #eqltxnbwlu .gt_super { font-size: 65% !important; }\n",
-       " #eqltxnbwlu .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }\n",
-       " #eqltxnbwlu .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }\n",
+       "#qcvafapqxa p { margin: 0 !important; padding: 0 !important; }\n",
+       " #qcvafapqxa .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #2d3748 !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #107591 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #107591 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }\n",
+       " #qcvafapqxa .gt_title { color: #2d3748 !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }\n",
+       " #qcvafapqxa .gt_subtitle { color: #2d3748 !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }\n",
+       " #qcvafapqxa .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_col_heading { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }\n",
+       " #qcvafapqxa .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }\n",
+       " #qcvafapqxa .gt_column_spanner_outer:first-child { padding-left: 0 !important; }\n",
+       " #qcvafapqxa .gt_column_spanner_outer:last-child { padding-right: 0 !important; }\n",
+       " #qcvafapqxa .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }\n",
+       " #qcvafapqxa .gt_spanner_row { border-bottom-style: hidden !important; }\n",
+       " #qcvafapqxa .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }\n",
+       " #qcvafapqxa .gt_empty_group_heading { padding: 0.5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }\n",
+       " #qcvafapqxa .gt_from_md> :first-child { margin-top: 0 !important; }\n",
+       " #qcvafapqxa .gt_from_md> :last-child { margin-bottom: 0 !important; }\n",
+       " #qcvafapqxa .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }\n",
+       " #qcvafapqxa .gt_stub { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #qcvafapqxa .gt_indent_1 { text-indent: 5px !important; }\n",
+       " #qcvafapqxa .gt_indent_2 { text-indent: calc(5px * 2) !important; }\n",
+       " #qcvafapqxa .gt_indent_3 { text-indent: calc(5px * 3) !important; }\n",
+       " #qcvafapqxa .gt_indent_4 { text-indent: calc(5px * 4) !important; }\n",
+       " #qcvafapqxa .gt_indent_5 { text-indent: calc(5px * 5) !important; }\n",
+       " #qcvafapqxa .gt_stub_row_group { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }\n",
+       " #qcvafapqxa .gt_row_group_first td { border-top-width: 2px !important; }\n",
+       " #qcvafapqxa .gt_row_group_first th { border-top-width: 2px !important; }\n",
+       " #qcvafapqxa .gt_striped { color: #2d3748 !important; background-color: #F4F4F4 !important; }\n",
+       " #qcvafapqxa .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #e8e8e8 !important; }\n",
+       " #qcvafapqxa .gt_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #qcvafapqxa .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_grand_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #qcvafapqxa .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
+       " #qcvafapqxa .gt_left { text-align: left !important; }\n",
+       " #qcvafapqxa .gt_center { text-align: center !important; }\n",
+       " #qcvafapqxa .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }\n",
+       " #qcvafapqxa .gt_font_normal { font-weight: normal !important; }\n",
+       " #qcvafapqxa .gt_font_bold { font-weight: bold !important; }\n",
+       " #qcvafapqxa .gt_font_italic { font-style: italic !important; }\n",
+       " #qcvafapqxa .gt_super { font-size: 65% !important; }\n",
+       " #qcvafapqxa .gt_footnotes { color: font-color(#FFFFFF) !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #qcvafapqxa .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #qcvafapqxa .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
+       " #qcvafapqxa .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }\n",
+       " #qcvafapqxa .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }\n",
        " \n",
        "</style>\n",
        "<table class=\"gt_table\" data-quarto-disable-processing=\"false\" data-quarto-bootstrap=\"false\">\n",
@@ -303,18 +315,10 @@
        "    <td class=\"gt_row gt_right\">17.5</td>\n",
        "  </tr>\n",
        "</tbody>\n",
-       "  <tfoot class=\"gt_sourcenotes\">\n",
-       "  \n",
-       "  <tr>\n",
-       "    <td class=\"gt_sourcenote\" colspan=\"4\" style=\"color: #718096;font-style: italic;\">MLVS-PT dataset · Madeira, Portugal · 30-min resolution</td>\n",
-       "  </tr>\n",
-       "\n",
-       "</tfoot>\n",
-       "\n",
+       "<tfoot><tr class=\"gt_sourcenotes\"><td class=\"gt_sourcenote\" colspan=\"4\" style=\"color: #718096;font-style: italic;\"><span class=\"gt_from_md\">MLVS-PT dataset · Madeira, Portugal · 30-min resolution</span></td></tr></tfoot>\n",
        "</table>\n",
        "\n",
-       "</div>\n",
-       "        "
+       "</div>\n"
       ],
       "text/plain": [
        "GT(_tbl_data=                  timestamp  NetLoad(kW)  Ghi  Temperature\n",
@@ -322,7 +326,7 @@
        "1 2019-02-01 00:30:00+00:00    39.058097  0.0         17.2\n",
        "2 2019-02-01 01:00:00+00:00    38.374126  0.0         17.2\n",
        "3 2019-02-01 01:30:00+00:00    36.593270  0.0         17.4\n",
-       "4 2019-02-01 02:00:00+00:00    36.231781  0.0         17.5, _body=<great_tables._gt_data.Body object at 0x12fea06b0>, _boxhead=Boxhead([ColInfo(var='timestamp', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Timestamp**'), column_align='right', column_width=None), ColInfo(var='NetLoad(kW)', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**NetLoad (kW)**'), column_align='right', column_width=None), ColInfo(var='Ghi', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Ghi (W/m^2)**'), column_align='right', column_width=None), ColInfo(var='Temperature', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Temperature (C)**'), column_align='right', column_width=None)]), _stub=<great_tables._gt_data.Stub object at 0x12fe7f8c0>, _spanners=Spanners([]), _heading=Heading(title=Md(text='**Raw Data Sample**'), subtitle='First 5 rows of MLVS-PT', preheader=None), _stubhead=None, _summary_rows=<great_tables._gt_data.SummaryRows object at 0x12ff22540>, _summary_rows_grand=<great_tables._gt_data.SummaryRows object at 0x12ff223c0>, _source_notes=['MLVS-PT dataset · Madeira, Portugal · 30-min resolution'], _footnotes=[], _styles=[StyleInfo(locname=LocTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#333333', font=None, size=None, align=None, v_align=None, style=None, weight='bold', stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSubTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='timestamp', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='NetLoad(kW)', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='Ghi', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='Temperature', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSourceNotes(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style='italic', weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='timestamp', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='timestamp', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='NetLoad(kW)', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='NetLoad(kW)', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Ghi', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Ghi', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Temperature', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Temperature', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')])], _locale=<great_tables._gt_data.Locale object at 0x12ff21fd0>, _formats=[], _substitutions=[], _col_merge=[], _options=Options(table_id=OptionsInfo(scss=False, category='table', type='value', value=None), table_caption=OptionsInfo(scss=False, category='table', type='value', value=None), table_width=OptionsInfo(scss=True, category='table', type='px', value='100%'), table_layout=OptionsInfo(scss=True, category='table', type='value', value='fixed'), table_margin_left=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_margin_right=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_background_color=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_additional_css=OptionsInfo(scss=False, category='table', type='values', value=[]), table_font_names=OptionsInfo(scss=False, category='table', type='values', value=['Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'sans-serif']), table_font_size=OptionsInfo(scss=True, category='table', type='px', value='13px'), table_font_weight=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_style=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_color=OptionsInfo(scss=True, category='table', type='value', value='#2d3748'), table_font_color_light=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_border_top_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_top_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_top_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_top_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_right_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_right_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_right_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), table_border_bottom_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_bottom_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_bottom_width=OptionsInfo(scss=True, category='table', type='px', value='1px'), table_border_bottom_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_left_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_left_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_left_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), heading_background_color=OptionsInfo(scss=True, category='heading', type='value', value='#ffffff'), heading_align=OptionsInfo(scss=True, category='heading', type='value', value='center'), heading_title_font_size=OptionsInfo(scss=True, category='heading', type='px', value='16px'), heading_title_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='bold'), heading_subtitle_font_size=OptionsInfo(scss=True, category='heading', type='px', value='13px'), heading_subtitle_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='initial'), heading_padding=OptionsInfo(scss=True, category='heading', type='px', value='10px'), heading_padding_horizontal=OptionsInfo(scss=True, category='heading', type='px', value='5px'), heading_border_bottom_style=OptionsInfo(scss=True, category='heading', type='value', value='solid'), heading_border_bottom_width=OptionsInfo(scss=True, category='heading', type='px', value='2px'), heading_border_bottom_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), heading_border_lr_style=OptionsInfo(scss=True, category='heading', type='value', value='none'), heading_border_lr_width=OptionsInfo(scss=True, category='heading', type='px', value='1px'), heading_border_lr_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), column_labels_background_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#107591'), column_labels_font_size=OptionsInfo(scss=True, category='column_labels', type='px', value='13px'), column_labels_font_weight=OptionsInfo(scss=True, category='column_labels', type='value', value='bold'), column_labels_text_transform=OptionsInfo(scss=True, category='column_labels', type='value', value='inherit'), column_labels_padding=OptionsInfo(scss=True, category='column_labels', type='px', value='9px'), column_labels_padding_horizontal=OptionsInfo(scss=True, category='column_labels', type='px', value='5px'), column_labels_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), column_labels_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), column_labels_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), column_labels_border_top_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_top_width=OptionsInfo(scss=True, category='column_labels', type='px', value='2px'), column_labels_border_top_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_border_bottom_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_bottom_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_bottom_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#069fac'), column_labels_border_lr_style=OptionsInfo(scss=True, category='column_labels', type='value', value='none'), column_labels_border_lr_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_lr_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_hidden=OptionsInfo(scss=False, category='column_labels', type='boolean', value=False), row_group_background_color=OptionsInfo(scss=True, category='row_group', type='value', value=None), row_group_font_size=OptionsInfo(scss=True, category='row_group', type='px', value='100%'), row_group_font_weight=OptionsInfo(scss=True, category='row_group', type='value', value='initial'), row_group_text_transform=OptionsInfo(scss=True, category='row_group', type='value', value='inherit'), row_group_padding=OptionsInfo(scss=True, category='row_group', type='px', value='8px'), row_group_padding_horizontal=OptionsInfo(scss=True, category='row_group', type='px', value='5px'), row_group_border_top_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_top_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_top_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_right_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_right_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_right_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_bottom_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_bottom_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_bottom_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_left_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_left_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_left_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_as_column=OptionsInfo(scss=False, category='row_group', type='boolean', value=False), table_body_hlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_hlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_hlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), table_body_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_top_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_top_width=OptionsInfo(scss=True, category='table_body', type='px', value='2px'), table_body_border_top_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_bottom_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_bottom_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_border_bottom_color=OptionsInfo(scss=True, category='table_body', type='value', value='#e8e8e8'), data_row_padding=OptionsInfo(scss=True, category='data_row', type='px', value='7px'), data_row_padding_horizontal=OptionsInfo(scss=True, category='data_row', type='px', value='5px'), stub_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), stub_row_group_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_row_group_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_row_group_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_row_group_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_row_group_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_row_group_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_row_group_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), grand_summary_row_padding=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='8px'), grand_summary_row_padding_horizontal=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='5px'), grand_summary_row_background_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value=None), grand_summary_row_text_transform=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='inherit'), grand_summary_row_border_style=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='double'), grand_summary_row_border_width=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='6px'), grand_summary_row_border_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='#D3D3D3'), source_notes_padding=OptionsInfo(scss=True, category='source_notes', type='px', value='6px'), source_notes_padding_horizontal=OptionsInfo(scss=True, category='source_notes', type='px', value='5px'), source_notes_background_color=OptionsInfo(scss=True, category='source_notes', type='value', value=None), source_notes_font_size=OptionsInfo(scss=True, category='source_notes', type='px', value='11px'), source_notes_border_bottom_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_bottom_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_bottom_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_border_lr_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_lr_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_lr_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_multiline=OptionsInfo(scss=False, category='source_notes', type='boolean', value=True), source_notes_sep=OptionsInfo(scss=False, category='source_notes', type='value', value=' '), row_striping_background_color=OptionsInfo(scss=True, category='row', type='value', value='#F4F4F4'), row_striping_include_stub=OptionsInfo(scss=False, category='row', type='boolean', value=False), row_striping_include_table_body=OptionsInfo(scss=False, category='row', type='boolean', value=False), container_width=OptionsInfo(scss=False, category='container', type='px', value='100%'), container_height=OptionsInfo(scss=False, category='container', type='px', value='auto'), container_padding_x=OptionsInfo(scss=False, category='container', type='px', value='0px'), container_padding_y=OptionsInfo(scss=False, category='container', type='px', value='10px'), container_overflow_x=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), container_overflow_y=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), quarto_disable_processing=OptionsInfo(scss=False, category='quarto', type='logical', value=False), quarto_use_bootstrap=OptionsInfo(scss=False, category='quarto', type='logical', value=False)), _google_font_imports=GoogleFontImports(imports=frozenset()), _has_built=False)"
+       "4 2019-02-01 02:00:00+00:00    36.231781  0.0         17.5, _body=<great_tables._gt_data.Body object at 0x12f9907d0>, _boxhead=Boxhead([ColInfo(var='timestamp', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Timestamp**'), column_align='right', column_width=None), ColInfo(var='NetLoad(kW)', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**NetLoad (kW)**'), column_align='right', column_width=None), ColInfo(var='Ghi', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Ghi (W/m^2)**'), column_align='right', column_width=None), ColInfo(var='Temperature', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Temperature (C)**'), column_align='right', column_width=None)]), _stub=<great_tables._gt_data.Stub object at 0x12f993ec0>, _spanners=Spanners([]), _heading=Heading(title=Md(text='**Raw Data Sample**'), subtitle='First 5 rows of MLVS-PT', preheader=None), _stubhead=None, _summary_rows=<great_tables._gt_data.SummaryRows object at 0x12f94b890>, _summary_rows_grand=<great_tables._gt_data.SummaryRows object at 0x12f948f80>, _source_notes=['MLVS-PT dataset · Madeira, Portugal · 30-min resolution'], _footnotes=[], _styles=[StyleInfo(locname=LocTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#333333', font=None, size=None, align=None, v_align=None, style=None, weight='bold', stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSubTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='timestamp', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='NetLoad(kW)', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='Ghi', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='Temperature', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSourceNotes(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style='italic', weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='timestamp', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='timestamp', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='NetLoad(kW)', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='NetLoad(kW)', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Ghi', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Ghi', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Temperature', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3], mask=None), grpname=None, colname='Temperature', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')])], _locale=<great_tables._gt_data.Locale object at 0x12f949f40>, _formats=[], _substitutions=[], _col_merge=[], _transforms=[], _options=Options(table_id=OptionsInfo(scss=False, category='table', type='value', value=None), table_caption=OptionsInfo(scss=False, category='table', type='value', value=None), table_width=OptionsInfo(scss=True, category='table', type='px', value='100%'), table_layout=OptionsInfo(scss=True, category='table', type='value', value='fixed'), table_margin_left=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_margin_right=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_background_color=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_additional_css=OptionsInfo(scss=False, category='table', type='values', value=[]), table_font_names=OptionsInfo(scss=False, category='table', type='values', value=['Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'sans-serif']), table_font_size=OptionsInfo(scss=True, category='table', type='px', value='13px'), table_font_weight=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_style=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_color=OptionsInfo(scss=True, category='table', type='value', value='#2d3748'), table_font_color_light=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_border_top_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_top_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_top_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_top_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_right_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_right_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_right_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), table_border_bottom_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_bottom_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_bottom_width=OptionsInfo(scss=True, category='table', type='px', value='1px'), table_border_bottom_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_left_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_left_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_left_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), heading_background_color=OptionsInfo(scss=True, category='heading', type='value', value='#ffffff'), heading_align=OptionsInfo(scss=True, category='heading', type='value', value='center'), heading_title_font_size=OptionsInfo(scss=True, category='heading', type='px', value='16px'), heading_title_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='bold'), heading_subtitle_font_size=OptionsInfo(scss=True, category='heading', type='px', value='13px'), heading_subtitle_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='initial'), heading_padding=OptionsInfo(scss=True, category='heading', type='px', value='10px'), heading_padding_horizontal=OptionsInfo(scss=True, category='heading', type='px', value='5px'), heading_border_bottom_style=OptionsInfo(scss=True, category='heading', type='value', value='solid'), heading_border_bottom_width=OptionsInfo(scss=True, category='heading', type='px', value='2px'), heading_border_bottom_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), heading_border_lr_style=OptionsInfo(scss=True, category='heading', type='value', value='none'), heading_border_lr_width=OptionsInfo(scss=True, category='heading', type='px', value='1px'), heading_border_lr_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), column_labels_background_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#107591'), column_labels_font_size=OptionsInfo(scss=True, category='column_labels', type='px', value='13px'), column_labels_font_weight=OptionsInfo(scss=True, category='column_labels', type='value', value='bold'), column_labels_text_transform=OptionsInfo(scss=True, category='column_labels', type='value', value='inherit'), column_labels_padding=OptionsInfo(scss=True, category='column_labels', type='px', value='9px'), column_labels_padding_horizontal=OptionsInfo(scss=True, category='column_labels', type='px', value='5px'), column_labels_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), column_labels_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), column_labels_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), column_labels_border_top_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_top_width=OptionsInfo(scss=True, category='column_labels', type='px', value='2px'), column_labels_border_top_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_border_bottom_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_bottom_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_bottom_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#069fac'), column_labels_border_lr_style=OptionsInfo(scss=True, category='column_labels', type='value', value='none'), column_labels_border_lr_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_lr_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_hidden=OptionsInfo(scss=False, category='column_labels', type='boolean', value=False), row_group_background_color=OptionsInfo(scss=True, category='row_group', type='value', value=None), row_group_font_size=OptionsInfo(scss=True, category='row_group', type='px', value='100%'), row_group_font_weight=OptionsInfo(scss=True, category='row_group', type='value', value='initial'), row_group_text_transform=OptionsInfo(scss=True, category='row_group', type='value', value='inherit'), row_group_padding=OptionsInfo(scss=True, category='row_group', type='px', value='8px'), row_group_padding_horizontal=OptionsInfo(scss=True, category='row_group', type='px', value='5px'), row_group_border_top_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_top_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_top_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_right_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_right_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_right_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_bottom_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_bottom_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_bottom_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_left_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_left_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_left_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_as_column=OptionsInfo(scss=False, category='row_group', type='boolean', value=False), table_body_hlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_hlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_hlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), table_body_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_top_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_top_width=OptionsInfo(scss=True, category='table_body', type='px', value='2px'), table_body_border_top_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_bottom_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_bottom_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_border_bottom_color=OptionsInfo(scss=True, category='table_body', type='value', value='#e8e8e8'), data_row_padding=OptionsInfo(scss=True, category='data_row', type='px', value='7px'), data_row_padding_horizontal=OptionsInfo(scss=True, category='data_row', type='px', value='5px'), stub_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), stub_indent_length=OptionsInfo(scss=True, category='stub', type='px', value='5px'), stub_row_group_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_row_group_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_row_group_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_row_group_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_row_group_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_row_group_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_row_group_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), summary_row_padding=OptionsInfo(scss=True, category='summary_row', type='px', value='8px'), summary_row_padding_horizontal=OptionsInfo(scss=True, category='summary_row', type='px', value='5px'), summary_row_background_color=OptionsInfo(scss=True, category='summary_row', type='value', value=None), summary_row_text_transform=OptionsInfo(scss=True, category='summary_row', type='value', value='inherit'), summary_row_border_style=OptionsInfo(scss=True, category='summary_row', type='value', value='solid'), summary_row_border_width=OptionsInfo(scss=True, category='summary_row', type='px', value='2px'), summary_row_border_color=OptionsInfo(scss=True, category='summary_row', type='value', value='#D3D3D3'), grand_summary_row_padding=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='8px'), grand_summary_row_padding_horizontal=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='5px'), grand_summary_row_background_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value=None), grand_summary_row_text_transform=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='inherit'), grand_summary_row_border_style=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='double'), grand_summary_row_border_width=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='6px'), grand_summary_row_border_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='#D3D3D3'), footnotes_marks=OptionsInfo(scss=False, category='footnotes', type='values', value='numbers'), footnotes_spec_ref=OptionsInfo(scss=False, category='footnotes', type='value', value='^i'), footnotes_spec_ftr=OptionsInfo(scss=False, category='footnotes', type='value', value='^i'), footnotes_order=OptionsInfo(scss=False, category='footnotes', type='value', value='marks_last'), source_notes_padding=OptionsInfo(scss=True, category='source_notes', type='px', value='6px'), source_notes_padding_horizontal=OptionsInfo(scss=True, category='source_notes', type='px', value='5px'), source_notes_background_color=OptionsInfo(scss=True, category='source_notes', type='value', value=None), source_notes_font_size=OptionsInfo(scss=True, category='source_notes', type='px', value='11px'), source_notes_border_bottom_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_bottom_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_bottom_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_border_lr_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_lr_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_lr_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_multiline=OptionsInfo(scss=False, category='source_notes', type='boolean', value=True), source_notes_sep=OptionsInfo(scss=False, category='source_notes', type='value', value=' '), row_striping_background_color=OptionsInfo(scss=True, category='row', type='value', value='#F4F4F4'), row_striping_include_stub=OptionsInfo(scss=False, category='row', type='boolean', value=False), row_striping_include_table_body=OptionsInfo(scss=False, category='row', type='boolean', value=False), container_width=OptionsInfo(scss=False, category='container', type='px', value='100%'), container_height=OptionsInfo(scss=False, category='container', type='px', value='auto'), container_padding_x=OptionsInfo(scss=False, category='container', type='px', value='0px'), container_padding_y=OptionsInfo(scss=False, category='container', type='px', value='10px'), container_overflow_x=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), container_overflow_y=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), quarto_disable_processing=OptionsInfo(scss=False, category='quarto', type='logical', value=False), quarto_use_bootstrap=OptionsInfo(scss=False, category='quarto', type='logical', value=False), ihtml_active=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_pagination=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_pagination_info=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_sorting=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_search=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_filters=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_resizers=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_highlight=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_compact_mode=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_text_wrapping=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_page_size_select=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_page_size_default=OptionsInfo(scss=False, category='ihtml', type='value', value=10), ihtml_page_size_values=OptionsInfo(scss=False, category='ihtml', type='values', value=[10, 25, 50, 100]), ihtml_pagination_type=OptionsInfo(scss=False, category='ihtml', type='value', value='numbers'), ihtml_height=OptionsInfo(scss=False, category='ihtml', type='value', value='auto'), ihtml_selection_mode=OptionsInfo(scss=False, category='ihtml', type='value', value=None)), _google_font_imports=GoogleFontImports(imports=frozenset()), _has_built=False)"
       ]
      },
      "execution_count": null,
@@ -363,7 +367,7 @@
    "source": [
     "## 3. Chronological Splits\n",
     "\n",
-    "We use the same fixed temporal splits as all other tutorials - never shuffle time series data."
+    "We use the same fixed temporal splits as all other tutorials: never shuffle time series data."
    ]
   },
   {
@@ -376,21 +380,21 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | train : 16032 rows  (2019-02-01 to 2019-12-31)\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | train : 16032 rows  (2019-02-01 to 2019-12-31)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | val   : 8734 rows  (2020-01-01 to 2020-06-30)\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | val   : 8734 rows  (2020-01-01 to 2020-06-30)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | test  : 8787 rows  (2020-07-01 to 2020-12-31)\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | test  : 8787 rows  (2020-07-01 to 2020-12-31)\n"
      ]
     }
    ],
@@ -420,8 +424,8 @@
     "\n",
     "| Config key | In `feature_columns`? | In `covariate_columns`? | Model receives future values? |\n",
     "|---|---|---|---|\n",
-    "| `past_features` | Yes | No | No - only past L steps |\n",
-    "| `known_future_features` | Yes | Yes | Yes - past + future H steps |\n",
+    "| `past_features` | Yes | No | No, only past L steps |\n",
+    "| `known_future_features` | Yes | Yes | Yes: past + future H steps |\n",
     "\n",
     "Using `past_features` keeps the model input a clean `(B, L, F)` array that\n",
     "`ShapExplainer` can reshape correctly. Adding future covariate steps would inflate\n",
@@ -438,35 +442,35 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | target_feature      : NetLoad(kW)\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | target_feature      : NetLoad(kW)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | past_features : ['Ghi', 'Temperature']\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | past_features : ['Ghi', 'Temperature']\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | F (num features)    : 3  (NetLoad(kW), Ghi, Temperature)\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | F (num features)    : 3  (NetLoad(kW), Ghi, Temperature)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | L (lookback steps)  : 96\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | L (lookback steps)  : 96\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:43 | INFO     | twiga.tutorials | H (horizon steps)   : 48\n"
+      "2026-12-05 10:20:43 | INFO     | twiga.tutorials | H (horizon steps)   : 48\n"
      ]
     }
    ],
@@ -477,7 +481,7 @@
     "    lookback_window_size=96,  # 48 h of history at 30-min resolution\n",
     "    forecast_horizon=48,\n",
     "    window_stride=48,  # predict next 24 h\n",
-    "    past_features=[\"Ghi\", \"Temperature\"],  # past values only  -  no future leakage\n",
+    "    past_features=[\"Ghi\", \"Temperature\"],  # past values only: no future leakage\n",
     "    input_scaler=\"standard\",\n",
     "    target_scaler=\"robust\",\n",
     ")\n",
@@ -515,7 +519,7 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | Model fitted.\n"
+      "2026-12-05 10:20:48 | INFO     | twiga.tutorials | Model fitted.\n"
      ]
     }
    ],
@@ -545,7 +549,7 @@
     "- **F**: number of features: `NetLoad(kW)`, `Ghi`, `Temperature`\n",
     "\n",
     "Because `past_features` are past-only (not in `covariate_columns`), no future\n",
-    "covariate steps are appended - the shape stays a clean `(B, L, F)`."
+    "covariate steps are appended: the shape stays a clean `(B, L, F)`."
    ]
   },
   {
@@ -558,14 +562,14 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | X_test shape : (181, 96, 3)  (B=181, L=96, F=3)\n"
+      "2026-12-05 10:20:48 | INFO     | twiga.tutorials | X_test shape : (181, 96, 3)  (B=181, L=96, F=3)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | feature_columns : ['NetLoad(kW)', 'Ghi', 'Temperature']\n"
+      "2026-12-05 10:20:48 | INFO     | twiga.tutorials | feature_columns : ['NetLoad(kW)', 'Ghi', 'Temperature']\n"
      ]
     }
    ],
@@ -586,7 +590,7 @@
     "for LightGBM (fast, exact), and returns a `ShapResult` with SHAP values of shape\n",
     "`(B, L, F)` averaged across all 48 horizon steps.\n",
     "\n",
-    "We subsample to 300 windows for speed - `TreeExplainer` is still fast for LightGBM."
+    "We subsample to 300 windows for speed: `TreeExplainer` is still fast for LightGBM."
    ]
   },
   {
@@ -599,21 +603,21 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | SHAP values shape    : (181, 96, 3)  (B, L, F)\n"
+      "2026-12-05 10:20:49 | INFO     | twiga.tutorials | SHAP values shape    : (181, 96, 3)  (B, L, F)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | Base value           : -0.1559\n"
+      "2026-12-05 10:20:49 | INFO     | twiga.tutorials | Base value           : -0.1559\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | Feature names        : ['NetLoad(kW)', 'Ghi', 'Temperature']\n"
+      "2026-12-05 10:20:49 | INFO     | twiga.tutorials | Feature names        : ['NetLoad(kW)', 'Ghi', 'Temperature']\n"
      ]
     }
    ],
@@ -623,7 +627,7 @@
     "\n",
     "result = forecaster.explain(X_explain, model_idx=0)\n",
     "\n",
-    "log.info(\"SHAP values shape    : %s  (B, L, F)\", result.values.shape)\n",
+    "log.info(\"SHAP values shape    : %s  (B, L, F)\", result.values.shape)  # noqa: PD011 (ShapResult.values, not pandas)\n",
     "log.info(\"Base value           : %.4f\", result.expected_value)\n",
     "log.info(\"Feature names        : %s\", result.feature_names)"
    ]
@@ -638,7 +642,7 @@
     "`result.mean_importance()` returns features ranked by mean `|SHAP|`, averaged across\n",
     "all lookback timesteps and all samples.\n",
     "\n",
-    "**Reading the chart** - a taller bar means that feature pushes the prediction further\n",
+    "**Reading the chart**: a taller bar means that feature pushes the prediction further\n",
     "from the baseline on average. The target's own history (`NetLoad(kW)`) typically\n",
     "dominates; solar irradiance (`Ghi`) shows a strong effect because net load = demand\n",
     "minus solar output."
@@ -654,28 +658,28 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | 1. NetLoad(kW)                0.00390\n"
+      "2026-12-05 10:20:49 | INFO     | twiga.tutorials | 1. NetLoad(kW)                0.00390\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | 2. Ghi                        0.00109\n"
+      "2026-12-05 10:20:49 | INFO     | twiga.tutorials | 2. Ghi                        0.00109\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:52 | INFO     | twiga.tutorials | 3. Temperature                0.00063\n"
+      "2026-12-05 10:20:49 | INFO     | twiga.tutorials | 3. Temperature                0.00063\n"
      ]
     }
    ],
    "source": [
     "importance = result.mean_importance()\n",
-    "for i, (feat, val) in enumerate(importance.items(), 1):\n",
-    "    log.info(\"%d. %-25s  %.5f\", i, feat, val)"
+    "for rank, (feat, val) in enumerate(importance.items(), 1):\n",
+    "    log.info(\"%d. %-25s  %.5f\", rank, feat, val)"
    ]
   },
   {
@@ -687,7 +691,7 @@
     {
      "data": {
       "text/html": [
-       "   <div id=\"KtZysV\" ></div>\n",
+       "   <div id=\"cAHWNP\" ></div>\n",
        "   <script type=\"text/javascript\" data-lets-plot-script=\"plot\">\n",
        "   \n",
        "   (function() {\n",
@@ -712,7 +716,7 @@
        "       };\n",
        "   }\n",
        "   \n",
-       "   const containerDiv = document.getElementById(\"KtZysV\");\n",
+       "   const containerDiv = document.getElementById(\"cAHWNP\");\n",
        "   let fig = null;\n",
        "   \n",
        "   function renderPlot() {\n",
@@ -720,7 +724,7 @@
        "           const plotSpec = {\n",
        "\"data\":{\n",
        "\"Feature\":[\"Temperature\",\"Ghi\",\"NetLoad(kW)\"],\n",
-       "\"Mean |SHAP|\":[6.2709654973168E-4,0.001087933914205774,0.003899979431685111],\n",
+       "\"Mean |SHAP|\":[6.270763881576361E-4,0.0010880413047078218,0.003899939685809498],\n",
        "\"_highlight\":[false,false,true]\n",
        "},\n",
        "\"mapping\":{\n",
@@ -741,7 +745,7 @@
        "}]\n",
        "},\n",
        "\"ggtitle\":{\n",
-       "\"text\":\"LightGBM  -  SHAP Feature Importance (MLVS-PT)\"\n",
+       "\"text\":\"LightGBM: SHAP Feature Importance (MLVS-PT)\"\n",
        "},\n",
        "\"caption\":{\n",
        "\"text\":\"Twiga Forecast\"\n",
@@ -813,7 +817,9 @@
        "\"blank\":true\n",
        "},\n",
        "\"panel_background\":{\n",
-       "\"blank\":true\n",
+       "\"fill\":\"#ffffff\",\n",
+       "\"color\":\"#ffffff\",\n",
+       "\"blank\":false\n",
        "},\n",
        "\"panel_border\":{\n",
        "\"blank\":true\n",
@@ -828,7 +834,9 @@
        "\"blank\":true\n",
        "},\n",
        "\"plot_background\":{\n",
-       "\"blank\":true\n",
+       "\"fill\":\"#ffffff\",\n",
+       "\"color\":\"#ffffff\",\n",
+       "\"blank\":false\n",
        "},\n",
        "\"plot_title\":{\n",
        "\"color\":\"#333333\",\n",
@@ -933,7 +941,7 @@
        "   </script>"
       ],
       "text/plain": [
-       "<lets_plot.plot.core.PlotSpec at 0x131433c20>"
+       "<lets_plot.plot.core.PlotSpec at 0x130d0b0b0>"
       ]
      },
      "execution_count": null,
@@ -949,7 +957,7 @@
     "    metric_col=\"Mean |SHAP|\",\n",
     "    model_col=\"Feature\",\n",
     "    lower_is_better=False,\n",
-    "    title=\"LightGBM  -  SHAP Feature Importance (MLVS-PT)\",\n",
+    "    title=\"LightGBM: SHAP Feature Importance (MLVS-PT)\",\n",
     "    x_label=\"Mean |SHAP|\",\n",
     "    fig_size=(600, 280),\n",
     ")\n",
@@ -966,7 +974,7 @@
     "How far back does the model look? `result.timestep_importance()` gives mean `|SHAP|`\n",
     "per lookback position. We plot it as a line chart using `plot_timeseries`.\n",
     "\n",
-    "**Reading the chart** - a spike near `t0` means the model relies on the most recent\n",
+    "**Reading the chart**: a spike near `t0` means the model relies on the most recent\n",
     "observations. Peaks at multiples of 48 reveal daily seasonal patterns (one day = 48\n",
     "steps at 30-min resolution)."
    ]
@@ -980,7 +988,7 @@
     {
      "data": {
       "text/html": [
-       "   <div id=\"feoQc9\" ></div>\n",
+       "   <div id=\"TwwIOn\" ></div>\n",
        "   <script type=\"text/javascript\" data-lets-plot-script=\"plot\">\n",
        "   \n",
        "   (function() {\n",
@@ -1005,7 +1013,7 @@
        "       };\n",
        "   }\n",
        "   \n",
-       "   const containerDiv = document.getElementById(\"feoQc9\");\n",
+       "   const containerDiv = document.getElementById(\"TwwIOn\");\n",
        "   let fig = null;\n",
        "   \n",
        "   function renderPlot() {\n",
@@ -1013,7 +1021,7 @@
        "           const plotSpec = {\n",
        "\"data\":{\n",
        "\"step\":[0.0,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0,57.0,58.0,59.0,60.0,61.0,62.0,63.0,64.0,65.0,66.0,67.0,68.0,69.0,70.0,71.0,72.0,73.0,74.0,75.0,76.0,77.0,78.0,79.0,80.0,81.0,82.0,83.0,84.0,85.0,86.0,87.0,88.0,89.0,90.0,91.0,92.0,93.0,94.0,95.0],\n",
-       "\"Mean |SHAP|\":[0.0017097793882285778,0.0019159082142379481,0.0011558218828796524,4.556555535005361E-4,8.810020857127011E-4,9.285300057646395E-4,5.866548906538694E-4,9.049303298336638E-4,5.723737072594351E-4,4.853808336576579E-4,0.0015329627038363238,4.552599283902045E-4,9.743854782458427E-4,0.0013124672110238762,0.0013395396605820167,0.0021907911023082596,0.004287316461841598,0.002070652843993172,0.004765012919304687,0.0010557162225089166,9.672656306318177E-4,0.0018087620226286414,4.867047095889887E-4,9.86913225364602E-4,0.0013100397825638493,0.001396523092453937,0.0010216428523392132,0.001859808664400254,9.929123164373762E-4,5.699310566002196E-4,6.905444179126182E-4,7.105463529351767E-4,0.0010372870773787003,0.0010928357378854562,7.088295466490136E-4,8.605729013121426E-4,0.0010528249209525696,0.0034794338119331775,0.002413926209344274,0.0031185649366593745,0.004436127523395188,0.0013016761323667474,0.0013348663850192546,8.759915529126438E-4,3.866053675564496E-4,0.0011077496692458878,8.413595270063635E-4,6.554605306915446E-4,0.0010620036432910003,7.885986543658285E-4,3.0657036325922114E-4,5.067827468416916E-4,2.4186459018731436E-4,3.178039757164887E-4,5.952559942964822E-4,6.993922511939253E-4,3.562120300592099E-4,9.735451985276231E-4,0.001211965432202191,7.120741668799978E-4,0.0013222339706132728,0.0017836556146526225,0.0014535691421636518,0.002256979732499503,0.0017878591684004018,0.0023095288613365333,0.00344147511985413,0.0012999124004536157,0.0019488896443545741,0.0017358242817636822,7.422539167477112E-4,0.0016485309559837464,0.0027081614949370707,0.0015364131857100833,0.0012488426490283382,0.0019236695592299942,0.0013365078143625605,9.621462282871566E-4,8.732646728415771E-4,0.003041946122354362,0.0015066219467429743,0.0016075024677448908,0.004304401746242094,0.002157628839520966,0.0012297727616537074,0.005820943849965833,0.006212152308119521,0.009001391196544604,0.002934423682462086,0.0058382183452009165,0.0036032404559864506,0.002208317654680547,0.00401632146350388,0.005244319763197697,0.003275752435234377,0.010499726782796736]\n",
+       "\"Mean |SHAP|\":[0.0017107884728384563,0.0019169799790291979,0.001155567694944727,4.561646421245272E-4,8.808130628453601E-4,9.290791553583188E-4,5.882258991059562E-4,9.048517118935011E-4,5.727346797387761E-4,4.8513023511251015E-4,0.0015331973183282548,4.552916528773267E-4,9.73179166093859E-4,0.0013107729327129342,0.0013391116360146754,0.002190711037045669,0.004288200606268827,0.0020706584885257944,0.0047640144985183035,0.0010565124464603495,9.676329328104277E-4,0.0018086762000432087,4.8663220789817825E-4,9.871448010398609E-4,0.0013105361974370341,0.001395952428841228,0.0010210566602237398,0.0018591955383156897,9.931277157196967E-4,5.69442209405181E-4,6.904985313929435E-4,7.11769365852486E-4,0.001037553634361565,0.001092395768451905,7.078589489835197E-4,8.60553946580473E-4,0.0010526176020445577,0.003479252783677407,0.0024146158589646196,0.0031185160031880197,0.00443687696215666,0.001301649873271734,0.0013348134368298746,8.759217305385787E-4,3.8798697741443633E-4,0.0011072106705169377,8.410207125277937E-4,6.55565231719874E-4,0.001061792276208136,7.88929130084468E-4,3.066447926165214E-4,5.066123571135599E-4,2.4187764228312045E-4,3.178822928858426E-4,5.95380746581464E-4,6.994182723642459E-4,3.5574028006495664E-4,9.736876486860037E-4,0.001211636890213276,7.118572485813447E-4,0.0013222024767891997,0.0017836815027202288,0.001453254216199563,0.002257228690047423,0.0017871622861443798,0.0023090457459855078,0.003441501258334406,0.001300228104095902,0.0019476896422585617,0.0017354369871935744,7.425731325580505E-4,0.0016481468620653395,0.002708547603219806,0.001537033590502009,0.00124893800828217,0.0019252656628609135,0.0013344774516442128,9.624092763333629E-4,8.726874355860791E-4,0.0030413121318690717,0.001506789361929261,0.0016075454485466466,0.00430339955192213,0.002157639045400431,0.001230348787899501,0.00582430721648967,0.0062126417112023154,0.009001477948497623,0.0029343869915394384,0.005837670257314673,0.0036034136985532545,0.002208132606675229,0.004016338189910466,0.005245060732647168,0.0032753652991589846,0.01049897738149387]\n",
        "},\n",
        "\"mapping\":{\n",
        "\"x\":\"step\",\n",
@@ -1029,7 +1037,7 @@
        "}]\n",
        "},\n",
        "\"ggtitle\":{\n",
-       "\"text\":\"LightGBM  -  SHAP Importance by Lookback Position (MLVS-PT)\"\n",
+       "\"text\":\"LightGBM: SHAP Importance by Lookback Position (MLVS-PT)\"\n",
        "},\n",
        "\"caption\":{\n",
        "\"text\":\"Twiga Forecast\"\n",
@@ -1101,7 +1109,9 @@
        "\"blank\":true\n",
        "},\n",
        "\"panel_background\":{\n",
-       "\"blank\":true\n",
+       "\"fill\":\"#ffffff\",\n",
+       "\"color\":\"#ffffff\",\n",
+       "\"blank\":false\n",
        "},\n",
        "\"panel_border\":{\n",
        "\"blank\":true\n",
@@ -1118,7 +1128,9 @@
        "\"blank\":false\n",
        "},\n",
        "\"plot_background\":{\n",
-       "\"blank\":true\n",
+       "\"fill\":\"#ffffff\",\n",
+       "\"color\":\"#ffffff\",\n",
+       "\"blank\":false\n",
        "},\n",
        "\"plot_title\":{\n",
        "\"color\":\"#333333\",\n",
@@ -1217,7 +1229,7 @@
        "   </script>"
       ],
       "text/plain": [
-       "<lets_plot.plot.core.PlotSpec at 0x13156aba0>"
+       "<lets_plot.plot.core.PlotSpec at 0x130fb38f0>"
       ]
      },
      "execution_count": null,
@@ -1239,7 +1251,7 @@
     "    ggplot(ts_df, aes(x=\"step\", y=\"Mean |SHAP|\"))\n",
     "    + geom_line(color=TWIGA_PALETTE[0], size=1.3)\n",
     "    + labs(\n",
-    "        title=\"LightGBM  -  SHAP Importance by Lookback Position (MLVS-PT)\",\n",
+    "        title=\"LightGBM: SHAP Importance by Lookback Position (MLVS-PT)\",\n",
     "        x=\"Lookback step (0 = oldest, 95 = most recent)\",\n",
     "        y=\"Mean |SHAP|\",\n",
     "        caption=\"Twiga Forecast\",\n",
@@ -1261,7 +1273,7 @@
     "dimension gives a `(L, F)` attribution matrix. We reshape it to long form so\n",
     "`geom_tile` can render it as a Twiga-styled heatmap.\n",
     "\n",
-    "**Reading the chart** - bright cells are high-attribution (feature, lag) pairs.\n",
+    "**Reading the chart**: bright cells are high-attribution (feature, lag) pairs.\n",
     "Dark columns indicate features the model largely ignores at those timesteps."
    ]
   },
@@ -1274,7 +1286,7 @@
     {
      "data": {
       "text/html": [
-       "   <div id=\"jyV8hQ\" ></div>\n",
+       "   <div id=\"Gdb3AN\" ></div>\n",
        "   <script type=\"text/javascript\" data-lets-plot-script=\"plot\">\n",
        "   \n",
        "   (function() {\n",
@@ -1299,7 +1311,7 @@
        "       };\n",
        "   }\n",
        "   \n",
-       "   const containerDiv = document.getElementById(\"jyV8hQ\");\n",
+       "   const containerDiv = document.getElementById(\"Gdb3AN\");\n",
        "   let fig = null;\n",
        "   \n",
        "   function renderPlot() {\n",
@@ -1308,7 +1320,7 @@
        "\"data\":{\n",
        "\"step\":[0.0,0.0,0.0,1.0,1.0,1.0,2.0,2.0,2.0,3.0,3.0,3.0,4.0,4.0,4.0,5.0,5.0,5.0,6.0,6.0,6.0,7.0,7.0,7.0,8.0,8.0,8.0,9.0,9.0,9.0,10.0,10.0,10.0,11.0,11.0,11.0,12.0,12.0,12.0,13.0,13.0,13.0,14.0,14.0,14.0,15.0,15.0,15.0,16.0,16.0,16.0,17.0,17.0,17.0,18.0,18.0,18.0,19.0,19.0,19.0,20.0,20.0,20.0,21.0,21.0,21.0,22.0,22.0,22.0,23.0,23.0,23.0,24.0,24.0,24.0,25.0,25.0,25.0,26.0,26.0,26.0,27.0,27.0,27.0,28.0,28.0,28.0,29.0,29.0,29.0,30.0,30.0,30.0,31.0,31.0,31.0,32.0,32.0,32.0,33.0,33.0,33.0,34.0,34.0,34.0,35.0,35.0,35.0,36.0,36.0,36.0,37.0,37.0,37.0,38.0,38.0,38.0,39.0,39.0,39.0,40.0,40.0,40.0,41.0,41.0,41.0,42.0,42.0,42.0,43.0,43.0,43.0,44.0,44.0,44.0,45.0,45.0,45.0,46.0,46.0,46.0,47.0,47.0,47.0,48.0,48.0,48.0,49.0,49.0,49.0,50.0,50.0,50.0,51.0,51.0,51.0,52.0,52.0,52.0,53.0,53.0,53.0,54.0,54.0,54.0,55.0,55.0,55.0,56.0,56.0,56.0,57.0,57.0,57.0,58.0,58.0,58.0,59.0,59.0,59.0,60.0,60.0,60.0,61.0,61.0,61.0,62.0,62.0,62.0,63.0,63.0,63.0,64.0,64.0,64.0,65.0,65.0,65.0,66.0,66.0,66.0,67.0,67.0,67.0,68.0,68.0,68.0,69.0,69.0,69.0,70.0,70.0,70.0,71.0,71.0,71.0,72.0,72.0,72.0,73.0,73.0,73.0,74.0,74.0,74.0,75.0,75.0,75.0,76.0,76.0,76.0,77.0,77.0,77.0,78.0,78.0,78.0,79.0,79.0,79.0,80.0,80.0,80.0,81.0,81.0,81.0,82.0,82.0,82.0,83.0,83.0,83.0,84.0,84.0,84.0,85.0,85.0,85.0,86.0,86.0,86.0,87.0,87.0,87.0,88.0,88.0,88.0,89.0,89.0,89.0,90.0,90.0,90.0,91.0,91.0,91.0,92.0,92.0,92.0,93.0,93.0,93.0,94.0,94.0,94.0,95.0,95.0,95.0],\n",
        "\"feature\":[\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\",\"NetLoad(kW)\",\"Ghi\",\"Temperature\"],\n",
-       "\"shap\":[0.004603855853022923,0.0,5.254823116628113E-4,0.0013120851537347287,0.0,0.004435639488979116,0.0031518959507371813,0.0,3.15569697901775E-4,0.0010015901689003773,0.0,3.6537649160123156E-4,0.002118382112976547,0.0,5.246241441615552E-4,0.0019134293405903343,0.0,8.721606767035832E-4,0.0015470224703461742,0.0,2.1294220161543302E-4,0.0019435955279686252,0.0,7.711954615323648E-4,0.0010682720054568868,0.0,6.488491163214186E-4,3.5505826566364424E-4,0.0,0.0011010842353093302,0.0014491962729064427,0.0,0.0031496918386025303,6.440526949279515E-4,0.0,7.21727090242662E-4,0.0020527846012143233,0.0,8.703718335232069E-4,0.003406763223117088,0.0,5.306384099545426E-4,0.003199963421651281,6.453520227822271E-4,1.7330353731254329E-4,0.002100620748384808,0.004160323273676324,3.1142928486365285E-4,0.006051275062774699,0.006152005549613602,6.586687731364957E-4,0.005084251042492779,5.086200615396559E-4,6.190874279470759E-4,0.00971926479829047,0.004173748650653129,4.0202530897046003E-4,0.0017737299774316269,0.001013453083354838,3.7996560674028395E-4,0.0011929398918564976,0.0010897836522710598,6.190733477678963E-4,0.0024880160678901557,0.0020589291051022127,8.793408948935552E-4,4.0469503029264475E-4,5.268133506100304E-4,5.286057478642909E-4,0.0011472362997715865,0.0015235694439434252,2.8993393237879486E-4,0.0027555143359165586,2.478973905601079E-4,9.267076212148781E-4,0.0011272366555575264,0.0019682596029137055,0.0010940730188905795,0.0016045161215784967,7.937996729172214E-4,6.666127625219221E-4,0.0015275496716257695,0.003827049818618492,2.248265029564996E-4,0.0015167780387397196,0.0010783929682024727,3.835659423699344E-4,0.0011297179931945274,4.4743262027744035E-4,1.326425563286915E-4,4.596175050484046E-4,6.583843511510355E-4,9.536313975384136E-4,8.460937491909586E-4,0.0011030182917095735,1.8252701790499802E-4,6.787092079040896E-4,0.0015142645016187242,9.18887522613288E-4,9.532896783592552E-4,0.0020295140309163247,2.9570350438078857E-4,0.001121780185276314,8.332623392159277E-4,1.7144611545479927E-4,0.0010440757834406058,0.001204321057023118,3.3332186347270277E-4,0.0010604912672700488,0.0018719420921848298,2.2604140340283215E-4,0.009679005019990396,4.27391371389807E-4,3.319050444193215E-4,0.004717394900238888,0.0021669184603915616,3.5746526740236984E-4,0.008573670237319362,5.337524389960085E-4,2.4827213366275075E-4,0.010668009500406748,0.0025748887663126926,6.548430346612624E-5,0.003626279851357586,1.9975683476532817E-4,7.899171097732644E-5,0.003257048421211111,2.8991938960850916E-4,4.576313442381452E-4,0.0019733133414828294,0.0,6.546613172551016E-4,7.602483831618398E-4,0.0,3.9956771950751003E-4,0.0031055957536199373,0.0,2.1765325411772838E-4,0.0022057981615352384,0.0,3.1828041948385173E-4,0.0015283480102084351,0.0,4.3803358186619905E-4,0.0028623421252096347,0.0,3.2366880466336376E-4,0.0021739062680545614,0.0,1.9188969504292422E-4,7.723086232896455E-4,0.0,1.4740246648801722E-4,0.0013538682324065112,0.0,1.6648000811856237E-4,6.220825681974024E-4,0.0,1.0351120236454064E-4,8.43105213023309E-4,0.0,1.1030671412615651E-4,0.0015976830362967077,0.0,1.8808494659273804E-4,0.0018262521576743764,0.0,2.7192459590739975E-4,8.370863371124871E-4,0.0,2.315497530651415E-4,0.001558662838152113,0.0,0.0013619727574307574,0.003455673513677223,0.0,1.8022278292935067E-4,0.0014453413784070318,0.0,6.908811222329617E-4,0.003332561582419213,0.0,6.341403294206048E-4,0.004926283059909264,0.0,4.2468378404860634E-4,0.003295967541990536,3.189111999635364E-4,7.458286845368849E-4,0.005393934444420115,5.223273528476504E-4,8.546774002307412E-4,0.0039370482561221646,4.0164757186443166E-4,0.0010248816772146104,0.004238475088637423,0.0025217543648152823,1.6835713055689003E-4,0.008605969249042231,0.001145089861216993,5.733662493031663E-4,0.0022690755589660897,5.522468191103515E-4,0.0010784148232844046,0.003061698780758131,8.022286328507219E-4,0.0019827415194548672,0.002555685209604559,8.739075284402756E-4,0.00177788010724621,9.59122440685502E-4,9.87189846553999E-4,2.8044946300363234E-4,0.0035722547893524154,3.539426479383042E-4,0.001019395430660519,0.005331648447511923,9.687058353372472E-4,0.001824130201962037,0.0017975195388265598,0.0014108127539660422,0.0014009072643376475,0.002212353828123901,4.2066661313863127E-4,0.0011135075058224843,0.0026906023542099186,0.001512002038550384,0.0015684042849296795,7.447044825988401E-4,0.002013585358101302,0.0012512336023875398,8.424537980125361E-4,0.001677589241716131,3.66395645132803E-4,0.0016900029508883348,5.560568196665269E-4,3.737342479698698E-4,0.008125856594851532,6.244845667803757E-4,3.7549720543118506E-4,0.0021917283073300785,0.0018257503908457099,5.023871420531376E-4,0.0022878537319934726,0.0023867931690657717,1.4786050217542455E-4,0.0077696900801760135,0.004870107368401537,2.734077901487294E-4,0.0022101346912776466,0.003997863414830513,2.6488841245473753E-4,0.0014183949154412206,0.0016013090776098018,6.696142919101035E-4,0.0033652831638468516,0.013648125104392143,4.494232816585092E-4,0.012788371515029102,0.005514021294366602,3.340641149628657E-4,0.02264534133755866,0.0037474538995224886,6.113783525526569E-4,0.00650585443546498,0.0015088986984609662,7.88517913460305E-4,0.015222484952680517,0.0020018583115419195,2.903117713803129E-4,0.010116911775584408,5.3561789538971844E-5,6.392478028359695E-4,0.006331343833707755,0.0,2.9360913033388405E-4,0.011681584952082756,0.0,3.6737943842887847E-4,0.01526847811989602,0.0,4.6448116969707284E-4,0.009511284384466074,0.0,3.1597292123705444E-4,0.030501697200767782,0.0,9.97483147622418E-4]\n",
+       "\"shap\":[0.004603318435319743,0.0,5.290469831956262E-4,0.0013121769742577443,0.0,0.0044387629628298494,0.003150819589748479,0.0,3.15883495085701E-4,0.0010015582606925366,0.0,3.6693566568104515E-4,0.002117801825947974,0.0,5.246373625881053E-4,0.0019138919180657463,0.0,8.733455480092093E-4,0.0015517301931667195,0.0,2.129475041511487E-4,0.0019433501273971978,0.0,7.712050082833047E-4,0.0010672367621564188,0.0,6.509672770599094E-4,3.556010328899162E-4,0.0,0.0010997896724476153,0.0014491536453401623,0.0,0.003150438309644604,6.437421250358595E-4,0.0,7.221328335961211E-4,0.0020517128941072646,0.0,8.678246041743136E-4,0.0034072571080870414,0.0,5.250616900517629E-4,0.003199457590501845,6.451638894013485E-4,1.727134281408352E-4,0.0021003549154645224,0.004160419601194893,3.113585944775992E-4,0.0060509969712635525,0.006152260481089791,6.61344366453135E-4,0.005085287520722322,5.082517382484577E-4,6.184362066065995E-4,0.009715248219918328,0.004175169854655137,4.016254209814512E-4,0.001773366847423993,0.0010164559452187781,3.7971454673827706E-4,0.0011937565609475666,0.0010899767838187953,6.191654536649205E-4,0.0024882398109578787,0.0020584966284951773,8.792921606765702E-4,4.0461614746359727E-4,5.267368724346743E-4,5.285436037962634E-4,0.0011480713699979145,0.001523414275419947,2.899487577017218E-4,0.002755467825747224,2.4935134619470136E-4,9.267894203691741E-4,0.0011272558850834637,0.0019649382507056046,0.0010956631507346175,0.0016022716259495827,7.948344077942845E-4,6.660639469273523E-4,0.0015263053191277396,0.003826389849605395,2.2489144621393444E-4,0.0015176693280579963,0.0010781458655965922,3.835679535044999E-4,0.0011297151855324172,4.458866950113599E-4,1.3272474767176616E-4,4.595010979314229E-4,6.584365308083202E-4,9.535579654390872E-4,8.461159551638953E-4,0.001106665124488565,1.8252701790499802E-4,6.785340634230125E-4,0.0015152248154256494,9.189020242360347E-4,9.534543000199294E-4,0.002028256791647749,2.95476213688037E-4,0.0011218303805012647,8.303034480088018E-4,1.714430184404932E-4,0.0010440363702112739,0.0012043036060574404,3.3332186347270277E-4,0.0010607614326108286,0.0018713538026653093,2.2573757085753734E-4,0.009677920010926213,4.2764057724935554E-4,3.321977628566504E-4,0.0047194415021229365,0.0021669408073685514,3.5746526740236984E-4,0.008574464710131098,5.328111657702097E-4,2.4827213366275075E-4,0.010668355780625855,0.002574890837275738,6.73842685683955E-5,0.0036262010740725466,1.9975683476532817E-4,7.899171097732644E-5,0.0032568895766429714,2.8991938960850916E-4,4.576313442381452E-4,0.001973691837770792,0.0,6.540733538449439E-4,7.603502304596385E-4,0.0,4.036107017836715E-4,0.003104177215895894,0.0,2.174547956549214E-4,0.002205131566629509,0.0,3.179305709538714E-4,0.001528478873763015,0.0,4.382168213966074E-4,0.0028617080239610434,0.0,3.2366880466336376E-4,0.0021751043908016313,0.0,1.9168299945177344E-4,7.724984881569582E-4,0.0,1.4743588969260527E-4,0.0013536377241394808,0.0,1.6619934720119755E-4,6.221217244848207E-4,0.0,1.0351120236454064E-4,8.433159688179963E-4,0.0,1.1033090983953091E-4,0.001598058215807575,0.0,1.8808402393681586E-4,0.0018261038367343608,0.0,2.721509803583766E-4,8.36941784991589E-4,0.0,2.3027905520328008E-4,0.0015591546807327366,0.0,0.001361908265325276,0.003454651668639184,0.0,1.8025900200064512E-4,0.0014446451081405987,0.0,6.909266376034347E-4,0.0033323776632416427,0.0,6.342297671259564E-4,0.004926351857427508,0.0,4.2469265073318094E-4,0.0032962464002988306,3.189111999635364E-4,7.446050483363246E-4,0.00539383589201258,5.224644939953123E-4,8.553856841343735E-4,0.003936002488140847,4.0212047112808756E-4,0.0010233638991642075,0.0042385506837941634,0.0025217543648152823,1.668321893470746E-4,0.008605864444322358,0.0011472659723214564,5.71373358359404E-4,0.0022697505266343018,5.520909259211656E-4,0.0010788428597322377,0.0030616602334333715,8.022590980382044E-4,0.001979149595304108,0.0025546849949263607,8.73967149875036E-4,0.001777658816779324,9.602484883588441E-4,9.872083320629766E-4,2.802625772523305E-4,0.0035717064751567555,3.5333868037874447E-4,0.001019395430660519,0.005332016649717688,9.694939371879285E-4,0.001824132222753796,0.0017977141190240755,0.001412075395219497,0.0014013112572624543,0.0022126869780141317,4.2050291467932117E-4,0.0011136241321530599,0.0026908880275125133,0.0015164833493300114,0.0015684256117402145,7.445075894614466E-4,0.002008268503949051,0.0012506562615221426,8.43020842564856E-4,0.0016778326848423887,3.6637430159284405E-4,0.001689838366014161,5.547057619697723E-4,3.735181787743046E-4,0.008125526207595704,6.234444318363357E-4,3.74965756175182E-4,0.00219125507715043,0.0018267360580184909,5.023769506188657E-4,0.0022875159333299437,0.0023872599101345676,1.4786050217542455E-4,0.0077676029635050095,0.004869373232367382,2.732224598939962E-4,0.002210601289655072,0.003997418906287572,2.6489694025864653E-4,0.0014193348364043917,0.0016020972353840118,6.696142919101035E-4,0.0033648048708898493,0.01365866462576328,4.494521528158862E-4,0.012789332965842603,0.005514521334107535,3.340708336568181E-4,0.02264621469829095,0.0037468987382302597,6.113204089716526E-4,0.006505690247728249,0.0015088986984609662,7.885720284290917E-4,0.015222790298299888,0.001999950840119024,2.9026963352510494E-4,0.010117593459853103,5.3561789538971844E-5,6.390858462676872E-4,0.006331236982444519,0.0,2.9316083758116577E-4,0.011681694706078036,0.0,3.6731986365335474E-4,0.015268843319723306,0.0,4.663388782181978E-4,0.009510668115884904,0.0,3.15427781592048E-4,0.030500841534295615,0.0,9.960906101859847E-4]\n",
        "},\n",
        "\"mapping\":{\n",
        "\"x\":\"step\",\n",
@@ -1403,7 +1415,9 @@
        "\"blank\":true\n",
        "},\n",
        "\"panel_background\":{\n",
-       "\"blank\":true\n",
+       "\"fill\":\"#ffffff\",\n",
+       "\"color\":\"#ffffff\",\n",
+       "\"blank\":false\n",
        "},\n",
        "\"panel_border\":{\n",
        "\"blank\":true\n",
@@ -1418,7 +1432,9 @@
        "\"blank\":true\n",
        "},\n",
        "\"plot_background\":{\n",
-       "\"blank\":true\n",
+       "\"fill\":\"#ffffff\",\n",
+       "\"color\":\"#ffffff\",\n",
+       "\"blank\":false\n",
        "},\n",
        "\"plot_title\":{\n",
        "\"color\":\"#333333\",\n",
@@ -1464,7 +1480,7 @@
        "\"low\":\"#e8f5f8\",\n",
        "\"mid\":\"#0072B2\",\n",
        "\"high\":\"#D55E00\",\n",
-       "\"midpoint\":0.0018716699652075199,\n",
+       "\"midpoint\":0.0018716857928916491,\n",
        "\"scale_mapper_kind\":\"color_gradient2\"\n",
        "}],\n",
        "\"layers\":[{\n",
@@ -1522,7 +1538,7 @@
        "   </script>"
       ],
       "text/plain": [
-       "<lets_plot.plot.core.PlotSpec at 0x1314314c0>"
+       "<lets_plot.plot.core.PlotSpec at 0x130d17080>"
       ]
      },
      "execution_count": null,
@@ -1532,14 +1548,18 @@
    ],
    "source": [
     "mean_abs = np.mean(np.abs(result.values), axis=0)  # (L, F)\n",
-    "L, F = mean_abs.shape\n",
+    "lookback, features = mean_abs.shape\n",
     "feature_names = result.feature_names\n",
     "\n",
-    "rows = []\n",
-    "for l_idx in range(L):\n",
-    "    for f_idx in range(F):\n",
-    "        rows.append({\"step\": l_idx, \"feature\": feature_names[f_idx], \"shap\": mean_abs[l_idx, f_idx]})\n",
-    "heatmap_df = pd.DataFrame(rows)\n",
+    "# One row per (lookback step, feature), in the row-major order of mean_abs\n",
+    "step_index, feature_index = np.meshgrid(np.arange(lookback), np.arange(features), indexing=\"ij\")\n",
+    "heatmap_df = pd.DataFrame(\n",
+    "    {\n",
+    "        \"step\": step_index.ravel(),\n",
+    "        \"feature\": np.asarray(feature_names)[feature_index.ravel()],\n",
+    "        \"shap\": mean_abs.ravel(),\n",
+    "    }\n",
+    ")\n",
     "\n",
     "p_heat = (\n",
     "    ggplot(heatmap_df, aes(x=\"step\", y=\"feature\", fill=\"shap\"))\n",
@@ -1579,14 +1599,14 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:53 | INFO     | twiga.tutorials | ShapResult values shape : (181, 96, 3)  (B, L, F)\n"
+      "2026-12-05 10:20:50 | INFO     | twiga.tutorials | ShapResult values shape : (181, 96, 3)  (B, L, F)\n"
      ]
     },
     {
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-06-14 21:50:53 | INFO     | twiga.tutorials | Top feature : NetLoad(kW)\n"
+      "2026-12-05 10:20:50 | INFO     | twiga.tutorials | Top feature : NetLoad(kW)\n"
      ]
     }
    ],
@@ -1597,7 +1617,7 @@
     ")\n",
     "\n",
     "result2 = explainer.explain(X_explain, n_background=100)\n",
-    "log.info(\"ShapResult values shape : %s  (B, L, F)\", result2.values.shape)\n",
+    "log.info(\"ShapResult values shape : %s  (B, L, F)\", result2.values.shape)  # noqa: PD011 (ShapResult.values, not pandas)\n",
     "\n",
     "importance2 = explainer.feature_importance(X_explain)\n",
     "log.info(\"Top feature : %s\", next(iter(importance2)))"
@@ -1620,62 +1640,74 @@
     {
      "data": {
       "text/html": [
-       "<div id=\"khkjugmkfw\" style=\"padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;\">\n",
+       "<div id=\"ncaimfvsyx\" style=\"padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;\">\n",
        "<style>\n",
-       "#khkjugmkfw table {\n",
+       "#ncaimfvsyx table {\n",
        "          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;\n",
        "          -webkit-font-smoothing: antialiased;\n",
        "          -moz-osx-font-smoothing: grayscale;\n",
        "        }\n",
        "\n",
-       "#khkjugmkfw thead, tbody, tfoot, tr, td, th { border-style: none !important; }\n",
+       "#ncaimfvsyx thead, tbody, tfoot, tr, td, th { border-style: none !important; }\n",
        " tr { background-color: transparent !important; }\n",
-       "#khkjugmkfw p { margin: 0 !important; padding: 0 !important; }\n",
-       " #khkjugmkfw .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #2d3748 !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #107591 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #107591 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }\n",
-       " #khkjugmkfw .gt_title { color: #2d3748 !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }\n",
-       " #khkjugmkfw .gt_subtitle { color: #2d3748 !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }\n",
-       " #khkjugmkfw .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_col_heading { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }\n",
-       " #khkjugmkfw .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }\n",
-       " #khkjugmkfw .gt_column_spanner_outer:first-child { padding-left: 0 !important; }\n",
-       " #khkjugmkfw .gt_column_spanner_outer:last-child { padding-right: 0 !important; }\n",
-       " #khkjugmkfw .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }\n",
-       " #khkjugmkfw .gt_spanner_row { border-bottom-style: hidden !important; }\n",
-       " #khkjugmkfw .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }\n",
-       " #khkjugmkfw .gt_empty_group_heading { padding: 0.5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }\n",
-       " #khkjugmkfw .gt_from_md> :first-child { margin-top: 0 !important; }\n",
-       " #khkjugmkfw .gt_from_md> :last-child { margin-bottom: 0 !important; }\n",
-       " #khkjugmkfw .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }\n",
-       " #khkjugmkfw .gt_stub { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
-       " #khkjugmkfw .gt_stub_row_group { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }\n",
-       " #khkjugmkfw .gt_row_group_first td { border-top-width: 2px !important; }\n",
-       " #khkjugmkfw .gt_row_group_first th { border-top-width: 2px !important; }\n",
-       " #khkjugmkfw .gt_striped { color: #2d3748 !important; background-color: #F4F4F4 !important; }\n",
-       " #khkjugmkfw .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #e8e8e8 !important; }\n",
-       " #khkjugmkfw .gt_grand_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
-       " #khkjugmkfw .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
-       " #khkjugmkfw .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
-       " #khkjugmkfw .gt_left { text-align: left !important; }\n",
-       " #khkjugmkfw .gt_center { text-align: center !important; }\n",
-       " #khkjugmkfw .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }\n",
-       " #khkjugmkfw .gt_font_normal { font-weight: normal !important; }\n",
-       " #khkjugmkfw .gt_font_bold { font-weight: bold !important; }\n",
-       " #khkjugmkfw .gt_font_italic { font-style: italic !important; }\n",
-       " #khkjugmkfw .gt_super { font-size: 65% !important; }\n",
-       " #khkjugmkfw .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }\n",
-       " #khkjugmkfw .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }\n",
+       "#ncaimfvsyx p { margin: 0 !important; padding: 0 !important; }\n",
+       " #ncaimfvsyx .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #2d3748 !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #107591 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #107591 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }\n",
+       " #ncaimfvsyx .gt_title { color: #2d3748 !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }\n",
+       " #ncaimfvsyx .gt_subtitle { color: #2d3748 !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }\n",
+       " #ncaimfvsyx .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_col_heading { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }\n",
+       " #ncaimfvsyx .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }\n",
+       " #ncaimfvsyx .gt_column_spanner_outer:first-child { padding-left: 0 !important; }\n",
+       " #ncaimfvsyx .gt_column_spanner_outer:last-child { padding-right: 0 !important; }\n",
+       " #ncaimfvsyx .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }\n",
+       " #ncaimfvsyx .gt_spanner_row { border-bottom-style: hidden !important; }\n",
+       " #ncaimfvsyx .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }\n",
+       " #ncaimfvsyx .gt_empty_group_heading { padding: 0.5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }\n",
+       " #ncaimfvsyx .gt_from_md> :first-child { margin-top: 0 !important; }\n",
+       " #ncaimfvsyx .gt_from_md> :last-child { margin-bottom: 0 !important; }\n",
+       " #ncaimfvsyx .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }\n",
+       " #ncaimfvsyx .gt_stub { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #ncaimfvsyx .gt_indent_1 { text-indent: 5px !important; }\n",
+       " #ncaimfvsyx .gt_indent_2 { text-indent: calc(5px * 2) !important; }\n",
+       " #ncaimfvsyx .gt_indent_3 { text-indent: calc(5px * 3) !important; }\n",
+       " #ncaimfvsyx .gt_indent_4 { text-indent: calc(5px * 4) !important; }\n",
+       " #ncaimfvsyx .gt_indent_5 { text-indent: calc(5px * 5) !important; }\n",
+       " #ncaimfvsyx .gt_stub_row_group { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }\n",
+       " #ncaimfvsyx .gt_row_group_first td { border-top-width: 2px !important; }\n",
+       " #ncaimfvsyx .gt_row_group_first th { border-top-width: 2px !important; }\n",
+       " #ncaimfvsyx .gt_striped { color: #2d3748 !important; background-color: #F4F4F4 !important; }\n",
+       " #ncaimfvsyx .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #e8e8e8 !important; }\n",
+       " #ncaimfvsyx .gt_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #ncaimfvsyx .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_grand_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #ncaimfvsyx .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
+       " #ncaimfvsyx .gt_left { text-align: left !important; }\n",
+       " #ncaimfvsyx .gt_center { text-align: center !important; }\n",
+       " #ncaimfvsyx .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }\n",
+       " #ncaimfvsyx .gt_font_normal { font-weight: normal !important; }\n",
+       " #ncaimfvsyx .gt_font_bold { font-weight: bold !important; }\n",
+       " #ncaimfvsyx .gt_font_italic { font-style: italic !important; }\n",
+       " #ncaimfvsyx .gt_super { font-size: 65% !important; }\n",
+       " #ncaimfvsyx .gt_footnotes { color: font-color(#FFFFFF) !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #ncaimfvsyx .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #ncaimfvsyx .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
+       " #ncaimfvsyx .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }\n",
+       " #ncaimfvsyx .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }\n",
        " \n",
        "</style>\n",
        "<table class=\"gt_table\" data-quarto-disable-processing=\"false\" data-quarto-bootstrap=\"false\">\n",
        "<thead>\n",
        "\n",
        "  <tr class=\"gt_heading\">\n",
-       "    <td colspan=\"2\" class=\"gt_heading gt_title gt_font_normal\" style=\"color: #333333;font-weight: bold;\"><strong>Tutorial 16  -  API Quick Reference</strong></td>\n",
+       "    <td colspan=\"2\" class=\"gt_heading gt_title gt_font_normal\" style=\"color: #333333;font-weight: bold;\"><strong>Tutorial 16: API Quick Reference</strong></td>\n",
        "  </tr>\n",
        "  <tr class=\"gt_heading\">\n",
        "    <td colspan=\"2\" class=\"gt_heading gt_subtitle gt_font_normal gt_bottom_border\" style=\"color: #718096;\">SHAP feature attribution objects and methods</td>\n",
@@ -1688,7 +1720,7 @@
        "<tbody class=\"gt_table_body\">\n",
        "  <tr>\n",
        "    <td class=\"gt_row gt_left\">DataPipelineConfig(past_features=[...])</td>\n",
-       "    <td class=\"gt_row gt_left\">Declares features as past-only  -  keeps model input shape (B, L, F) with no future inflation</td>\n",
+       "    <td class=\"gt_row gt_left\">Declares features as past-only: keeps model input shape (B, L, F) with no future inflation</td>\n",
        "  </tr>\n",
        "  <tr>\n",
        "    <td style=\"background-color: #f7fbfc;\" class=\"gt_row gt_left\">DataPipeline.transform_features(test_df)</td>\n",
@@ -1708,25 +1740,17 @@
        "  </tr>\n",
        "  <tr>\n",
        "    <td style=\"background-color: #f7fbfc;\" class=\"gt_row gt_left\">ShapResult.values</td>\n",
-       "    <td style=\"background-color: #f7fbfc;\" class=\"gt_row gt_left\">Raw SHAP array of shape (B, L, F)  -  use for custom heatmaps or aggregations</td>\n",
+       "    <td style=\"background-color: #f7fbfc;\" class=\"gt_row gt_left\">Raw SHAP array of shape (B, L, F): use for custom heatmaps or aggregations</td>\n",
        "  </tr>\n",
        "  <tr>\n",
        "    <td class=\"gt_row gt_left\">ShapExplainer(model, data_pipeline)</td>\n",
        "    <td class=\"gt_row gt_left\">Low-level explainer with full control over n_background and model dispatch</td>\n",
        "  </tr>\n",
        "</tbody>\n",
-       "  <tfoot class=\"gt_sourcenotes\">\n",
-       "  \n",
-       "  <tr>\n",
-       "    <td class=\"gt_sourcenote\" colspan=\"2\" style=\"color: #718096;font-style: italic;\">Twiga Forecast · twiga.core.explain</td>\n",
-       "  </tr>\n",
-       "\n",
-       "</tfoot>\n",
-       "\n",
+       "<tfoot><tr class=\"gt_sourcenotes\"><td class=\"gt_sourcenote\" colspan=\"2\" style=\"color: #718096;font-style: italic;\"><span class=\"gt_from_md\">Twiga Forecast · twiga.core.explain</span></td></tr></tfoot>\n",
        "</table>\n",
        "\n",
-       "</div>\n",
-       "        "
+       "</div>\n"
       ],
       "text/plain": [
        "GT(_tbl_data=                            Object / Method  \\\n",
@@ -1739,13 +1763,13 @@
        "6       ShapExplainer(model, data_pipeline)   \n",
        "\n",
        "                                        What it does  \n",
-       "0  Declares features as past-only  -  keeps model...  \n",
+       "0  Declares features as past-only: keeps model in...  \n",
        "1  Returns the (B, L, F) feature array the model ...  \n",
        "2  Builds ShapExplainer, runs TreeExplainer for L...  \n",
        "3  Returns features ranked by mean |SHAP| average...  \n",
        "4  Returns timestep labels ranked by mean |SHAP| ...  \n",
-       "5  Raw SHAP array of shape (B, L, F)  -  use for ...  \n",
-       "6  Low-level explainer with full control over n_b...  , _body=<great_tables._gt_data.Body object at 0x12fea10a0>, _boxhead=Boxhead([ColInfo(var='Object / Method', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Object / Method**'), column_align='left', column_width=None), ColInfo(var='What it does', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**What it does**'), column_align='left', column_width=None)]), _stub=<great_tables._gt_data.Stub object at 0x131592030>, _spanners=Spanners([]), _heading=Heading(title=Md(text='**Tutorial 16  -  API Quick Reference**'), subtitle='SHAP feature attribution objects and methods', preheader=None), _stubhead=None, _summary_rows=<great_tables._gt_data.SummaryRows object at 0x131590530>, _summary_rows_grand=<great_tables._gt_data.SummaryRows object at 0x1315902c0>, _source_notes=['Twiga Forecast · twiga.core.explain'], _footnotes=[], _styles=[StyleInfo(locname=LocTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#333333', font=None, size=None, align=None, v_align=None, style=None, weight='bold', stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSubTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='Object / Method', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='What it does', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSourceNotes(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style='italic', weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='Object / Method', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='Object / Method', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='Object / Method', rownum=5, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='What it does', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='What it does', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='What it does', rownum=5, colnum=None, styles=[CellStyleFill(color='#f7fbfc')])], _locale=<great_tables._gt_data.Locale object at 0x1315904d0>, _formats=[], _substitutions=[], _col_merge=[], _options=Options(table_id=OptionsInfo(scss=False, category='table', type='value', value=None), table_caption=OptionsInfo(scss=False, category='table', type='value', value=None), table_width=OptionsInfo(scss=True, category='table', type='px', value='100%'), table_layout=OptionsInfo(scss=True, category='table', type='value', value='fixed'), table_margin_left=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_margin_right=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_background_color=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_additional_css=OptionsInfo(scss=False, category='table', type='values', value=[]), table_font_names=OptionsInfo(scss=False, category='table', type='values', value=['Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'sans-serif']), table_font_size=OptionsInfo(scss=True, category='table', type='px', value='13px'), table_font_weight=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_style=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_color=OptionsInfo(scss=True, category='table', type='value', value='#2d3748'), table_font_color_light=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_border_top_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_top_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_top_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_top_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_right_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_right_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_right_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), table_border_bottom_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_bottom_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_bottom_width=OptionsInfo(scss=True, category='table', type='px', value='1px'), table_border_bottom_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_left_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_left_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_left_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), heading_background_color=OptionsInfo(scss=True, category='heading', type='value', value='#ffffff'), heading_align=OptionsInfo(scss=True, category='heading', type='value', value='center'), heading_title_font_size=OptionsInfo(scss=True, category='heading', type='px', value='16px'), heading_title_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='bold'), heading_subtitle_font_size=OptionsInfo(scss=True, category='heading', type='px', value='13px'), heading_subtitle_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='initial'), heading_padding=OptionsInfo(scss=True, category='heading', type='px', value='10px'), heading_padding_horizontal=OptionsInfo(scss=True, category='heading', type='px', value='5px'), heading_border_bottom_style=OptionsInfo(scss=True, category='heading', type='value', value='solid'), heading_border_bottom_width=OptionsInfo(scss=True, category='heading', type='px', value='2px'), heading_border_bottom_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), heading_border_lr_style=OptionsInfo(scss=True, category='heading', type='value', value='none'), heading_border_lr_width=OptionsInfo(scss=True, category='heading', type='px', value='1px'), heading_border_lr_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), column_labels_background_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#107591'), column_labels_font_size=OptionsInfo(scss=True, category='column_labels', type='px', value='13px'), column_labels_font_weight=OptionsInfo(scss=True, category='column_labels', type='value', value='bold'), column_labels_text_transform=OptionsInfo(scss=True, category='column_labels', type='value', value='inherit'), column_labels_padding=OptionsInfo(scss=True, category='column_labels', type='px', value='9px'), column_labels_padding_horizontal=OptionsInfo(scss=True, category='column_labels', type='px', value='5px'), column_labels_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), column_labels_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), column_labels_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), column_labels_border_top_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_top_width=OptionsInfo(scss=True, category='column_labels', type='px', value='2px'), column_labels_border_top_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_border_bottom_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_bottom_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_bottom_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#069fac'), column_labels_border_lr_style=OptionsInfo(scss=True, category='column_labels', type='value', value='none'), column_labels_border_lr_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_lr_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_hidden=OptionsInfo(scss=False, category='column_labels', type='boolean', value=False), row_group_background_color=OptionsInfo(scss=True, category='row_group', type='value', value=None), row_group_font_size=OptionsInfo(scss=True, category='row_group', type='px', value='100%'), row_group_font_weight=OptionsInfo(scss=True, category='row_group', type='value', value='initial'), row_group_text_transform=OptionsInfo(scss=True, category='row_group', type='value', value='inherit'), row_group_padding=OptionsInfo(scss=True, category='row_group', type='px', value='8px'), row_group_padding_horizontal=OptionsInfo(scss=True, category='row_group', type='px', value='5px'), row_group_border_top_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_top_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_top_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_right_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_right_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_right_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_bottom_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_bottom_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_bottom_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_left_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_left_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_left_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_as_column=OptionsInfo(scss=False, category='row_group', type='boolean', value=False), table_body_hlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_hlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_hlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), table_body_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_top_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_top_width=OptionsInfo(scss=True, category='table_body', type='px', value='2px'), table_body_border_top_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_bottom_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_bottom_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_border_bottom_color=OptionsInfo(scss=True, category='table_body', type='value', value='#e8e8e8'), data_row_padding=OptionsInfo(scss=True, category='data_row', type='px', value='7px'), data_row_padding_horizontal=OptionsInfo(scss=True, category='data_row', type='px', value='5px'), stub_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), stub_row_group_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_row_group_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_row_group_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_row_group_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_row_group_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_row_group_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_row_group_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), grand_summary_row_padding=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='8px'), grand_summary_row_padding_horizontal=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='5px'), grand_summary_row_background_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value=None), grand_summary_row_text_transform=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='inherit'), grand_summary_row_border_style=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='double'), grand_summary_row_border_width=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='6px'), grand_summary_row_border_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='#D3D3D3'), source_notes_padding=OptionsInfo(scss=True, category='source_notes', type='px', value='6px'), source_notes_padding_horizontal=OptionsInfo(scss=True, category='source_notes', type='px', value='5px'), source_notes_background_color=OptionsInfo(scss=True, category='source_notes', type='value', value=None), source_notes_font_size=OptionsInfo(scss=True, category='source_notes', type='px', value='11px'), source_notes_border_bottom_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_bottom_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_bottom_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_border_lr_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_lr_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_lr_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_multiline=OptionsInfo(scss=False, category='source_notes', type='boolean', value=True), source_notes_sep=OptionsInfo(scss=False, category='source_notes', type='value', value=' '), row_striping_background_color=OptionsInfo(scss=True, category='row', type='value', value='#F4F4F4'), row_striping_include_stub=OptionsInfo(scss=False, category='row', type='boolean', value=False), row_striping_include_table_body=OptionsInfo(scss=False, category='row', type='boolean', value=False), container_width=OptionsInfo(scss=False, category='container', type='px', value='100%'), container_height=OptionsInfo(scss=False, category='container', type='px', value='auto'), container_padding_x=OptionsInfo(scss=False, category='container', type='px', value='0px'), container_padding_y=OptionsInfo(scss=False, category='container', type='px', value='10px'), container_overflow_x=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), container_overflow_y=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), quarto_disable_processing=OptionsInfo(scss=False, category='quarto', type='logical', value=False), quarto_use_bootstrap=OptionsInfo(scss=False, category='quarto', type='logical', value=False)), _google_font_imports=GoogleFontImports(imports=frozenset()), _has_built=False)"
+       "5  Raw SHAP array of shape (B, L, F): use for cus...  \n",
+       "6  Low-level explainer with full control over n_b...  , _body=<great_tables._gt_data.Body object at 0x130d17cb0>, _boxhead=Boxhead([ColInfo(var='Object / Method', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**Object / Method**'), column_align='left', column_width=None), ColInfo(var='What it does', type=<ColInfoTypeEnum.default: 1>, column_label=Md(text='**What it does**'), column_align='left', column_width=None)]), _stub=<great_tables._gt_data.Stub object at 0x130d149e0>, _spanners=Spanners([]), _heading=Heading(title=Md(text='**Tutorial 16: API Quick Reference**'), subtitle='SHAP feature attribution objects and methods', preheader=None), _stubhead=None, _summary_rows=<great_tables._gt_data.SummaryRows object at 0x130d16120>, _summary_rows_grand=<great_tables._gt_data.SummaryRows object at 0x130d161b0>, _source_notes=['Twiga Forecast · twiga.core.explain'], _footnotes=[], _styles=[StyleInfo(locname=LocTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#333333', font=None, size=None, align=None, v_align=None, style=None, weight='bold', stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSubTitle(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='Object / Method', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocColumnLabels(columns=None), grpname=None, colname='What it does', rownum=None, colnum=None, styles=[CellStyleText(color='#ffffff', font=None, size=None, align=None, v_align=None, style=None, weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocSourceNotes(), grpname=None, colname=None, rownum=None, colnum=None, styles=[CellStyleText(color='#718096', font=None, size=None, align=None, v_align=None, style='italic', weight=None, stretch=None, decorate=None, transform=None, whitespace=None)]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='Object / Method', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='Object / Method', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='Object / Method', rownum=5, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='What it does', rownum=1, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='What it does', rownum=3, colnum=None, styles=[CellStyleFill(color='#f7fbfc')]), StyleInfo(locname=LocBody(columns=None, rows=[1, 3, 5], mask=None), grpname=None, colname='What it does', rownum=5, colnum=None, styles=[CellStyleFill(color='#f7fbfc')])], _locale=<great_tables._gt_data.Locale object at 0x130d17c80>, _formats=[], _substitutions=[], _col_merge=[], _transforms=[], _options=Options(table_id=OptionsInfo(scss=False, category='table', type='value', value=None), table_caption=OptionsInfo(scss=False, category='table', type='value', value=None), table_width=OptionsInfo(scss=True, category='table', type='px', value='100%'), table_layout=OptionsInfo(scss=True, category='table', type='value', value='fixed'), table_margin_left=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_margin_right=OptionsInfo(scss=True, category='table', type='px', value='auto'), table_background_color=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_additional_css=OptionsInfo(scss=False, category='table', type='values', value=[]), table_font_names=OptionsInfo(scss=False, category='table', type='values', value=['Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'sans-serif']), table_font_size=OptionsInfo(scss=True, category='table', type='px', value='13px'), table_font_weight=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_style=OptionsInfo(scss=True, category='table', type='value', value='normal'), table_font_color=OptionsInfo(scss=True, category='table', type='value', value='#2d3748'), table_font_color_light=OptionsInfo(scss=True, category='table', type='value', value='#FFFFFF'), table_border_top_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_top_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_top_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_top_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_right_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_right_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_right_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), table_border_bottom_include=OptionsInfo(scss=False, category='table', type='boolean', value=True), table_border_bottom_style=OptionsInfo(scss=True, category='table', type='value', value='solid'), table_border_bottom_width=OptionsInfo(scss=True, category='table', type='px', value='1px'), table_border_bottom_color=OptionsInfo(scss=True, category='table', type='value', value='#107591'), table_border_left_style=OptionsInfo(scss=True, category='table', type='value', value='none'), table_border_left_width=OptionsInfo(scss=True, category='table', type='px', value='2px'), table_border_left_color=OptionsInfo(scss=True, category='table', type='value', value='#D3D3D3'), heading_background_color=OptionsInfo(scss=True, category='heading', type='value', value='#ffffff'), heading_align=OptionsInfo(scss=True, category='heading', type='value', value='center'), heading_title_font_size=OptionsInfo(scss=True, category='heading', type='px', value='16px'), heading_title_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='bold'), heading_subtitle_font_size=OptionsInfo(scss=True, category='heading', type='px', value='13px'), heading_subtitle_font_weight=OptionsInfo(scss=True, category='heading', type='value', value='initial'), heading_padding=OptionsInfo(scss=True, category='heading', type='px', value='10px'), heading_padding_horizontal=OptionsInfo(scss=True, category='heading', type='px', value='5px'), heading_border_bottom_style=OptionsInfo(scss=True, category='heading', type='value', value='solid'), heading_border_bottom_width=OptionsInfo(scss=True, category='heading', type='px', value='2px'), heading_border_bottom_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), heading_border_lr_style=OptionsInfo(scss=True, category='heading', type='value', value='none'), heading_border_lr_width=OptionsInfo(scss=True, category='heading', type='px', value='1px'), heading_border_lr_color=OptionsInfo(scss=True, category='heading', type='value', value='#D3D3D3'), column_labels_background_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#107591'), column_labels_font_size=OptionsInfo(scss=True, category='column_labels', type='px', value='13px'), column_labels_font_weight=OptionsInfo(scss=True, category='column_labels', type='value', value='bold'), column_labels_text_transform=OptionsInfo(scss=True, category='column_labels', type='value', value='inherit'), column_labels_padding=OptionsInfo(scss=True, category='column_labels', type='px', value='9px'), column_labels_padding_horizontal=OptionsInfo(scss=True, category='column_labels', type='px', value='5px'), column_labels_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), column_labels_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), column_labels_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), column_labels_border_top_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_top_width=OptionsInfo(scss=True, category='column_labels', type='px', value='2px'), column_labels_border_top_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_border_bottom_style=OptionsInfo(scss=True, category='column_labels', type='value', value='solid'), column_labels_border_bottom_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_bottom_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#069fac'), column_labels_border_lr_style=OptionsInfo(scss=True, category='column_labels', type='value', value='none'), column_labels_border_lr_width=OptionsInfo(scss=True, category='column_labels', type='px', value='1px'), column_labels_border_lr_color=OptionsInfo(scss=True, category='column_labels', type='value', value='#D3D3D3'), column_labels_hidden=OptionsInfo(scss=False, category='column_labels', type='boolean', value=False), row_group_background_color=OptionsInfo(scss=True, category='row_group', type='value', value=None), row_group_font_size=OptionsInfo(scss=True, category='row_group', type='px', value='100%'), row_group_font_weight=OptionsInfo(scss=True, category='row_group', type='value', value='initial'), row_group_text_transform=OptionsInfo(scss=True, category='row_group', type='value', value='inherit'), row_group_padding=OptionsInfo(scss=True, category='row_group', type='px', value='8px'), row_group_padding_horizontal=OptionsInfo(scss=True, category='row_group', type='px', value='5px'), row_group_border_top_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_top_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_top_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_right_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_right_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_right_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_bottom_style=OptionsInfo(scss=True, category='row_group', type='value', value='solid'), row_group_border_bottom_width=OptionsInfo(scss=True, category='row_group', type='px', value='2px'), row_group_border_bottom_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_border_left_style=OptionsInfo(scss=True, category='row_group', type='value', value='none'), row_group_border_left_width=OptionsInfo(scss=True, category='row_group', type='px', value='1px'), row_group_border_left_color=OptionsInfo(scss=True, category='row_group', type='value', value='#D3D3D3'), row_group_as_column=OptionsInfo(scss=False, category='row_group', type='boolean', value=False), table_body_hlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_hlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_hlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_vlines_style=OptionsInfo(scss=True, category='table_body', type='value', value='none'), table_body_vlines_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_vlines_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_top_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_top_width=OptionsInfo(scss=True, category='table_body', type='px', value='2px'), table_body_border_top_color=OptionsInfo(scss=True, category='table_body', type='value', value='#D3D3D3'), table_body_border_bottom_style=OptionsInfo(scss=True, category='table_body', type='value', value='solid'), table_body_border_bottom_width=OptionsInfo(scss=True, category='table_body', type='px', value='1px'), table_body_border_bottom_color=OptionsInfo(scss=True, category='table_body', type='value', value='#e8e8e8'), data_row_padding=OptionsInfo(scss=True, category='data_row', type='px', value='7px'), data_row_padding_horizontal=OptionsInfo(scss=True, category='data_row', type='px', value='5px'), stub_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), stub_indent_length=OptionsInfo(scss=True, category='stub', type='px', value='5px'), stub_row_group_background_color=OptionsInfo(scss=True, category='stub', type='value', value=None), stub_row_group_font_size=OptionsInfo(scss=True, category='stub', type='px', value='100%'), stub_row_group_font_weight=OptionsInfo(scss=True, category='stub', type='value', value='initial'), stub_row_group_text_transform=OptionsInfo(scss=True, category='stub', type='value', value='inherit'), stub_row_group_border_style=OptionsInfo(scss=True, category='stub', type='value', value='solid'), stub_row_group_border_width=OptionsInfo(scss=True, category='stub', type='px', value='2px'), stub_row_group_border_color=OptionsInfo(scss=True, category='stub', type='value', value='#D3D3D3'), summary_row_padding=OptionsInfo(scss=True, category='summary_row', type='px', value='8px'), summary_row_padding_horizontal=OptionsInfo(scss=True, category='summary_row', type='px', value='5px'), summary_row_background_color=OptionsInfo(scss=True, category='summary_row', type='value', value=None), summary_row_text_transform=OptionsInfo(scss=True, category='summary_row', type='value', value='inherit'), summary_row_border_style=OptionsInfo(scss=True, category='summary_row', type='value', value='solid'), summary_row_border_width=OptionsInfo(scss=True, category='summary_row', type='px', value='2px'), summary_row_border_color=OptionsInfo(scss=True, category='summary_row', type='value', value='#D3D3D3'), grand_summary_row_padding=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='8px'), grand_summary_row_padding_horizontal=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='5px'), grand_summary_row_background_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value=None), grand_summary_row_text_transform=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='inherit'), grand_summary_row_border_style=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='double'), grand_summary_row_border_width=OptionsInfo(scss=True, category='grand_summary_row', type='px', value='6px'), grand_summary_row_border_color=OptionsInfo(scss=True, category='grand_summary_row', type='value', value='#D3D3D3'), footnotes_marks=OptionsInfo(scss=False, category='footnotes', type='values', value='numbers'), footnotes_spec_ref=OptionsInfo(scss=False, category='footnotes', type='value', value='^i'), footnotes_spec_ftr=OptionsInfo(scss=False, category='footnotes', type='value', value='^i'), footnotes_order=OptionsInfo(scss=False, category='footnotes', type='value', value='marks_last'), source_notes_padding=OptionsInfo(scss=True, category='source_notes', type='px', value='6px'), source_notes_padding_horizontal=OptionsInfo(scss=True, category='source_notes', type='px', value='5px'), source_notes_background_color=OptionsInfo(scss=True, category='source_notes', type='value', value=None), source_notes_font_size=OptionsInfo(scss=True, category='source_notes', type='px', value='11px'), source_notes_border_bottom_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_bottom_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_bottom_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_border_lr_style=OptionsInfo(scss=True, category='source_notes', type='value', value='none'), source_notes_border_lr_width=OptionsInfo(scss=True, category='source_notes', type='px', value='2px'), source_notes_border_lr_color=OptionsInfo(scss=True, category='source_notes', type='value', value='#D3D3D3'), source_notes_multiline=OptionsInfo(scss=False, category='source_notes', type='boolean', value=True), source_notes_sep=OptionsInfo(scss=False, category='source_notes', type='value', value=' '), row_striping_background_color=OptionsInfo(scss=True, category='row', type='value', value='#F4F4F4'), row_striping_include_stub=OptionsInfo(scss=False, category='row', type='boolean', value=False), row_striping_include_table_body=OptionsInfo(scss=False, category='row', type='boolean', value=False), container_width=OptionsInfo(scss=False, category='container', type='px', value='100%'), container_height=OptionsInfo(scss=False, category='container', type='px', value='auto'), container_padding_x=OptionsInfo(scss=False, category='container', type='px', value='0px'), container_padding_y=OptionsInfo(scss=False, category='container', type='px', value='10px'), container_overflow_x=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), container_overflow_y=OptionsInfo(scss=False, category='container', type='overflow', value='auto'), quarto_disable_processing=OptionsInfo(scss=False, category='quarto', type='logical', value=False), quarto_use_bootstrap=OptionsInfo(scss=False, category='quarto', type='logical', value=False), ihtml_active=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_pagination=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_pagination_info=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_sorting=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_search=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_filters=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_resizers=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_highlight=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_compact_mode=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_use_text_wrapping=OptionsInfo(scss=False, category='ihtml', type='boolean', value=True), ihtml_use_page_size_select=OptionsInfo(scss=False, category='ihtml', type='boolean', value=False), ihtml_page_size_default=OptionsInfo(scss=False, category='ihtml', type='value', value=10), ihtml_page_size_values=OptionsInfo(scss=False, category='ihtml', type='values', value=[10, 25, 50, 100]), ihtml_pagination_type=OptionsInfo(scss=False, category='ihtml', type='value', value='numbers'), ihtml_height=OptionsInfo(scss=False, category='ihtml', type='value', value='auto'), ihtml_selection_mode=OptionsInfo(scss=False, category='ihtml', type='value', value=None)), _google_font_imports=GoogleFontImports(imports=frozenset()), _has_built=False)"
       ]
      },
      "execution_count": null,
@@ -1766,12 +1790,12 @@
     "            \"ShapExplainer(model, data_pipeline)\",\n",
     "        ],\n",
     "        \"What it does\": [\n",
-    "            \"Declares features as past-only  -  keeps model input shape (B, L, F) with no future inflation\",\n",
+    "            \"Declares features as past-only: keeps model input shape (B, L, F) with no future inflation\",\n",
     "            \"Returns the (B, L, F) feature array the model sees at predict time\",\n",
     "            \"Builds ShapExplainer, runs TreeExplainer for LightGBM, returns ShapResult averaged over horizon\",\n",
     "            \"Returns features ranked by mean |SHAP| averaged over B and L\",\n",
     "            \"Returns timestep labels ranked by mean |SHAP| averaged over B and F\",\n",
-    "            \"Raw SHAP array of shape (B, L, F)  -  use for custom heatmaps or aggregations\",\n",
+    "            \"Raw SHAP array of shape (B, L, F): use for custom heatmaps or aggregations\",\n",
     "            \"Low-level explainer with full control over n_background and model dispatch\",\n",
     "        ],\n",
     "    }\n",
@@ -1780,10 +1804,10 @@
     "twiga_gt(\n",
     "    GT(api_df)\n",
     "    .tab_header(\n",
-    "        title=md(\"**Tutorial 16  -  API Quick Reference**\"),\n",
+    "        title=md(\"**Tutorial 16: API Quick Reference**\"),\n",
     "        subtitle=\"SHAP feature attribution objects and methods\",\n",
     "    )\n",
-    "    .cols_label(**{c: md(f\"**{c}**\") for c in api_df.columns})\n",
+    "    .cols_label(**{column: md(f\"**{column}**\") for column in api_df.columns})\n",
     "    .tab_source_note(\"Twiga Forecast · twiga.core.explain\"),\n",
     "    n_rows=len(api_df),\n",
     ")"
@@ -1806,15 +1830,15 @@
     "- [x] Used `ShapExplainer` directly for fine-grained control\n",
     "\n",
     "**Key takeaways**\n",
-    "1. Use `past_features` (not `known_future_features`) for SHAP - this keeps the model input a clean `(B, L, F)` array without future covariate steps appended.\n",
-    "2. SHAP values live in `(B, L, F)` space - one attribution per sample, lookback step, and feature.\n",
-    "3. `TreeExplainer` is exact and fast for tree models - always prefer it over `KernelExplainer` when available.\n",
+    "1. Use `past_features` (not `known_future_features`) for SHAP: this keeps the model input a clean `(B, L, F)` array without future covariate steps appended.\n",
+    "2. SHAP values live in `(B, L, F)` space: one attribution per sample, lookback step, and feature.\n",
+    "3. `TreeExplainer` is exact and fast for tree models: always prefer it over `KernelExplainer` when available.\n",
     "4. Mean |SHAP| uses absolute values to prevent positive and negative attributions from cancelling out.\n",
-    "5. The timestep profile reveals how far back the model actually looks - many models ignore the oldest lags despite having them in the input.\n",
+    "5. The timestep profile reveals how far back the model looks: many models ignore the oldest lags despite having them in the input.\n",
     "\n",
     "---\n",
     "\n",
-    "## What's next?"
+    "## Next Steps"
    ]
   },
   {
@@ -1826,7 +1850,7 @@
     {
      "data": {
       "text/html": [
-       "<div style=\"font-family:Inter,'Segoe UI',sans-serif;max-width:640px;margin:8px 0;\"><div style=\"background:linear-gradient(135deg,#107591 0%,#069fac 100%);border-radius:12px 12px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\"><path d=\"M12 2L2 7l10 5 10-5-10-5z\"/><path d=\"M2 17l10 5 10-5\"/><path d=\"M2 12l10 5 10-5\"/></svg><span style=\"color:#ffffff;font-size:14px;font-weight:700;\">Twiga Learning Path  -  Advanced Track</span></div><div style=\"border:2px solid #e8f5f8;border-top:none;border-radius:0 0 12px 12px;padding:20px 20px 16px;background:#f9fdfe;display:flex;flex-direction:column;\"><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">05</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">ML Point Forecasting</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">CatBoost · XGBoost · LightGBM  -  point forecasts</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">catboost</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">xgboost</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">11</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">Hyperparameter Tuning</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">Optuna TPE · search spaces · resumable SQLite</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">optuna</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">HPO</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">12</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">Ensemble Strategies</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">Mean · median · weighted-mean ensembles</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">ensemble</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">weighted</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">14</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">Typed Forecast Results</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">ForecastResult · ForecastCollection · typed dispatch</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">typed</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">ForecastResult</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#107591;border:2px solid #107591;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 4px 14px rgba(16,117,145,.25);\"><div style=\"min-width:44px;height:44px;background:#069fac;color:#ffffff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">16</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#ffffff;margin-bottom:4px;\">SHAP Feature Attribution<span style=\"float:right;background:#069fac;color:#ffffff;font-size:10px;font-weight:700;padding:2px 10px;border-radius:12px;\">★ you are here</span></div><div style=\"font-size:12.5px;color:#cce8ef;margin-bottom:8px;line-height:1.5;\">TreeExplainer · feature ranking · timestep attribution heatmap</div><div><span style=\"display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">SHAP</span><span style=\"display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">explainability</span><span style=\"display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">attribution</span></div></div></div><div style=\"margin-top:16px;font-size:11.5px;color:#718096;text-align:center;border-top:1px solid #e8f5f8;padding-top:12px;\">You have reached the end of the Advanced Track. Consider contributing a custom model (13) or exploring the Twiga API reference.</div></div></div>"
+       "<div style=\"font-family:Inter,'Segoe UI',sans-serif;max-width:640px;margin:8px 0;\"><div style=\"background:linear-gradient(135deg,#107591 0%,#069fac 100%);border-radius:12px 12px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\"><path d=\"M12 2L2 7l10 5 10-5-10-5z\"/><path d=\"M2 17l10 5 10-5\"/><path d=\"M2 12l10 5 10-5\"/></svg><span style=\"color:#ffffff;font-size:14px;font-weight:700;\">Twiga Learning Path  -  Advanced Track</span></div><div style=\"border:2px solid #e8f5f8;border-top:none;border-radius:0 0 12px 12px;padding:20px 20px 16px;background:#f9fdfe;display:flex;flex-direction:column;\"><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">05</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">ML Point Forecasting</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">CatBoost · XGBoost · LightGBM: point forecasts</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">catboost</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">xgboost</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">11</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">Hyperparameter Tuning</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">Optuna TPE · search spaces · resumable SQLite</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">optuna</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">HPO</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">12</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">Ensemble Strategies</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">Mean · median · weighted-mean ensembles</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">ensemble</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">weighted</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">14</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;\">Typed Forecast Results</div><div style=\"font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;\">ForecastResult · ForecastCollection · typed dispatch</div><div><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">typed</span><span style=\"display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">ForecastResult</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#069fac\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#069fac\"/></svg></div><div style=\"background:#107591;border:2px solid #107591;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 4px 14px rgba(16,117,145,.25);\"><div style=\"min-width:44px;height:44px;background:#069fac;color:#ffffff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">16</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#ffffff;margin-bottom:4px;\">SHAP Feature Attribution<span style=\"float:right;background:#069fac;color:#ffffff;font-size:10px;font-weight:700;padding:2px 10px;border-radius:12px;\">★ you are here</span></div><div style=\"font-size:12.5px;color:#cce8ef;margin-bottom:8px;line-height:1.5;\">TreeExplainer · feature ranking · timestep attribution heatmap</div><div><span style=\"display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">SHAP</span><span style=\"display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">explainability</span><span style=\"display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">attribution</span></div></div></div><div style=\"margin-top:16px;font-size:11.5px;color:#718096;text-align:center;border-top:1px solid #e8f5f8;padding-top:12px;\">You have reached the end of the Advanced Track. Consider contributing a custom model (13) or exploring the Twiga API reference.</div></div></div>"
       ],
       "text/plain": [
        "<IPython.core.display.HTML object>"
@@ -1838,22 +1862,14 @@
     }
    ],
    "source": [
-    "# ruff: noqa: E501, E701, E702\n",
-    "from IPython.display import HTML\n",
-    "\n",
-    "_TEAL = \"#107591\"\n",
-    "_TEAL_MID = \"#069fac\"\n",
-    "_TEAL_LIGHT = \"#e8f5f8\"\n",
-    "_TEAL_BEST = \"#d0ecf1\"\n",
-    "_TEXT_DARK = \"#2d3748\"\n",
-    "_TEXT_MUTED = \"#718096\"\n",
-    "_WHITE = \"#ffffff\"\n",
+    "# ruff: noqa: E501\n",
+    "from pathway import learning_path\n",
     "\n",
     "steps = [\n",
     "    {\n",
     "        \"num\": \"05\",\n",
     "        \"title\": \"ML Point Forecasting\",\n",
-    "        \"desc\": \"CatBoost · XGBoost · LightGBM  -  point forecasts\",\n",
+    "        \"desc\": \"CatBoost · XGBoost · LightGBM: point forecasts\",\n",
     "        \"tags\": [\"catboost\", \"xgboost\"],\n",
     "        \"active\": False,\n",
     "    },\n",
@@ -1886,39 +1902,10 @@
     "        \"active\": True,\n",
     "    },\n",
     "]\n",
-    "track_name = \"Advanced Track\"\n",
+    "track = \"Advanced Track\"\n",
     "footer = \"You have reached the end of the Advanced Track. Consider contributing a custom model (13) or exploring the Twiga API reference.\"\n",
     "\n",
-    "\n",
-    "def _b(t, bg, fg):\n",
-    "    return f'<span style=\"display:inline-block;background:{bg};color:{fg};font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">{t}</span>'\n",
-    "\n",
-    "\n",
-    "ch = \"\"\n",
-    "for i, s in enumerate(steps):\n",
-    "    a = s[\"active\"]\n",
-    "    cb = _TEAL if a else _WHITE\n",
-    "    cbo = _TEAL if a else \"#d1ecf1\"\n",
-    "    nb = _TEAL_MID if a else _TEAL_LIGHT\n",
-    "    nf = _WHITE if a else _TEAL\n",
-    "    tf = _WHITE if a else _TEXT_DARK\n",
-    "    df = \"#cce8ef\" if a else _TEXT_MUTED\n",
-    "    bb = \"#0d5f75\" if a else _TEAL_BEST\n",
-    "    bf = \"#b8e4ed\" if a else _TEAL\n",
-    "    yh = (\n",
-    "        f'<span style=\"float:right;background:{_TEAL_MID};color:{_WHITE};font-size:10px;font-weight:700;padding:2px 10px;border-radius:12px;\">\\u2605 you are here</span>'\n",
-    "        if a\n",
-    "        else \"\"\n",
-    "    )\n",
-    "    bdg = \"\".join(_b(t, bb, bf) for t in s[\"tags\"])\n",
-    "    shadow = \"0 4px 14px rgba(16,117,145,.25)\" if a else \"0 1px 4px rgba(0,0,0,.06)\"\n",
-    "    ch += f'<div style=\"background:{cb};border:2px solid {cbo};border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:{shadow};\"><div style=\"min-width:44px;height:44px;background:{nb};color:{nf};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">{s[\"num\"]}</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:{tf};margin-bottom:4px;\">{s[\"title\"]}{yh}</div><div style=\"font-size:12.5px;color:{df};margin-bottom:8px;line-height:1.5;\">{s[\"desc\"]}</div><div>{bdg}</div></div></div>'\n",
-    "    if i < len(steps) - 1:\n",
-    "        ch += f'<div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"{_TEAL_MID}\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"{_TEAL_MID}\"/></svg></div>'\n",
-    "\n",
-    "HTML(\n",
-    "    f'<div style=\"font-family:Inter,\\'Segoe UI\\',sans-serif;max-width:640px;margin:8px 0;\"><div style=\"background:linear-gradient(135deg,{_TEAL} 0%,{_TEAL_MID} 100%);border-radius:12px 12px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"{_WHITE}\" stroke-width=\"2\"><path d=\"M12 2L2 7l10 5 10-5-10-5z\"/><path d=\"M2 17l10 5 10-5\"/><path d=\"M2 12l10 5 10-5\"/></svg><span style=\"color:{_WHITE};font-size:14px;font-weight:700;\">Twiga Learning Path  -  {track_name}</span></div><div style=\"border:2px solid {_TEAL_LIGHT};border-top:none;border-radius:0 0 12px 12px;padding:20px 20px 16px;background:#f9fdfe;display:flex;flex-direction:column;\">{ch}<div style=\"margin-top:16px;font-size:11.5px;color:{_TEXT_MUTED};text-align:center;border-top:1px solid {_TEAL_LIGHT};padding-top:12px;\">{footer}</div></div></div>'\n",
-    ")"
+    "learning_path(steps, track, footer)"
    ]
   }
  ],

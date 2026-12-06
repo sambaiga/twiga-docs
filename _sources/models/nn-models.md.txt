@@ -1,30 +1,29 @@
 # Neural Network Models
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
-- `twiga/models/nn/core/base.py` - `BaseNeuralForecast` (training orchestration)
-- `twiga/models/nn/core/base_model.py` - `BaseNeuralModel` (LightningModule wrapper)
-- `twiga/models/nn/core/base_arch.py` - `BaseArchitecture` (nn.Module ABC)
-- `twiga/models/nn/core/embedding.py` - Value & positional embeddings
-- `twiga/models/nn/core/linear.py` - `create_linear`, `MLPBlock`, `PastFutureEncoder`, `FeedForward`
-- `twiga/models/nn/mlpf_model.py` - `MLPFModel` / `MLPFConfig`
-- `twiga/models/nn/mlpgam_model.py` - `MLPGAMModel` / `MLPGAMConfig`
-- `twiga/models/nn/mlpgaf_model.py` - `MLPGAFModel` / `MLPGAFConfig`
-- `twiga/models/nn/nhits_model.py` - `NHITSModel` / `NHITSConfig`
-- `twiga/models/nn/rnn_model.py` - `RNNModel` / `RNNConfig`
-- `twiga/models/nn/mlpfqr_model.py` - `MLPFQRModel` / `MLPFQRConfig`
-- `twiga/models/nn/mlpfcrc_model.py` - `MLPFCRCModel` / `MLPFCRCConfig`
-- `twiga/models/nn/mlpgamcrc_model.py` - `MLPGAMCRCModel` / `MLPGAMCRCConfig`
-- `twiga/models/nn/mlpgafcrc_model.py` - `MLPGAFCRCModel` / `MLPGAFCRCConfig`
-- `twiga/models/nn/nhitscrc_model.py` - `NHITSCRCModel` / `NHITSCRCConfig`
-- `twiga/models/nn/net/` - Network architecture implementations
-- `twiga/models/nn/prob/core.py` - `ProbabilisticModel` / `ProbabilisticNetwork`
-- `twiga/models/nn/prob/rnn_parametric.py` - RNN parametric distribution wrappers
-- `twiga/models/nn/prob/rnn_qr.py` - `RNNQR` / `RNNFPQR`
-- `twiga/models/nn/prob/` - Probabilistic network variants (parametric, QR, FPQR, CRC)
+- `twiga/models/nn/core/base.py`: `BaseNeuralForecast` (training orchestration)
+- `twiga/models/nn/core/base_model.py`: `BaseNeuralModel` (LightningModule wrapper)
+- `twiga/models/nn/core/base_arch.py`: `BaseArchitecture` (nn.Module ABC)
+- `twiga/models/nn/core/embedding.py`: Value & positional embeddings
+- `twiga/models/nn/core/linear.py`: `create_linear`, `MLPBlock`, `PastFutureEncoder`, `FeedForward`
+- `twiga/models/nn/mlpf_model.py`: `MLPFModel` / `MLPFConfig`
+- `twiga/models/nn/mlpgam_model.py`: `MLPGAMModel` / `MLPGAMConfig`
+- `twiga/models/nn/mlpgaf_model.py`: `MLPGAFModel` / `MLPGAFConfig`
+- `twiga/models/nn/nhits_model.py`: `NHITSModel` / `NHITSConfig`
+- `twiga/models/nn/rnn_model.py`: `RNNModel` / `RNNConfig`
+- `twiga/models/nn/mlpfqr_model.py`: `MLPFQRModel` / `MLPFQRConfig`
+- `twiga/models/nn/mlpfcrc_model.py`: `MLPFCRCModel` / `MLPFCRCConfig`
+- `twiga/models/nn/mlpgamcrc_model.py`: `MLPGAMCRCModel` / `MLPGAMCRCConfig`
+- `twiga/models/nn/mlpgafcrc_model.py`: `MLPGAFCRCModel` / `MLPGAFCRCConfig`
+- `twiga/models/nn/nhitscrc_model.py`: `NHITSCRCModel` / `NHITSCRCConfig`
+- `twiga/models/nn/net/`: Network architecture implementations
+- `twiga/models/nn/prob/core.py`: `ProbabilisticModel` / `ProbabilisticNetwork`
+- `twiga/models/nn/prob/rnn_parametric.py`: RNN parametric distribution wrappers
+- `twiga/models/nn/prob/rnn_qr.py`: `RNNQR` / `RNNFPQR`
+- `twiga/models/nn/prob/`: Probabilistic network variants (parametric, QR, FPQR, CRC)
 
-</details>
+::::
 
 Twiga provides five neural network forecasting models built on PyTorch Lightning. Every model follows the same three-layer design: a **config** (Pydantic model inheriting from [`NeuralModelConfig`](../core/config.md#neuralmodelconfig)), a **model wrapper** (inheriting from `BaseNeuralForecast`), and an **architecture** (inheriting from `BaseArchitecture`). This page documents the base class hierarchy, each model's architecture and configuration, and how to create neural network models within the [TwigaForecaster](../core/forecaster.md) workflow.
 
@@ -117,8 +116,8 @@ classDiagram
 
 | Responsibility | Method | Details |
 |---|---|---|
-| Hyperparameter update | `update(trial)` | Abstract - each model subclass reinitializes itself from an Optuna trial. |
-| Checkpoint loading | `load_checkpoint()` | Abstract - loads the best checkpoint for the specific architecture. |
+| Hyperparameter update | `update(trial)` | Abstract: each model subclass reinitializes itself from an Optuna trial. |
+| Checkpoint loading | `load_checkpoint()` | Abstract: loads the best checkpoint for the specific architecture. |
 | Trainer setup | `_set_up_trainer(trial=None)` | Creates a `pl.Trainer` with early stopping (or Optuna pruning), model checkpointing, LR monitoring, and a progress bar. |
 | Logger setup | `_configure_logger()` | `MLFlowLogger` when an active MLflow run exists, otherwise `TensorBoardLogger`. |
 | Training | `fit(X_train, y_train, X_val, y_val, trial)` | Wraps data in a `TimeseriesDataModule`, optionally resumes from the latest checkpoint, and calls `trainer.fit()`. If the checkpoint is incompatible with the current architecture (e.g. after a model change), training automatically falls back to a fresh start with a warning. |
@@ -167,9 +166,9 @@ Models that need custom losses (MLPGAF, MLPFQR) override `step()` in their own a
 
 `BaseArchitecture` also defines the **probabilistic backbone contract**:
 
-- `encode(x) → Tensor`  -  maps the raw input `(B, T, F)` to a latent vector `(B, encode_size)`. The default implementation raises `NotImplementedError`; each architecture (MLPF, MLPGAM, MLPGAF, NHITS) overrides it.
-- `encode_size: int` property  -  returns `self._encode_size`, set in each architecture's `__init__`.
-- `penalty_dict(epoch) → dict`  -  returns architecture-specific regularisation terms for probabilistic training. Defaults to `{}`.
+- `encode(x) → Tensor`: maps the raw input `(B, T, F)` to a latent vector `(B, encode_size)`. The default implementation raises `NotImplementedError`; each architecture (MLPF, MLPGAM, MLPGAF, NHITS) overrides it.
+- `encode_size: int` property: returns `self._encode_size`, set in each architecture's `__init__`.
+- `penalty_dict(epoch) → dict`: returns architecture-specific regularisation terms for probabilistic training. Defaults to `{}`.
 
 These three methods are the interface that `ProbabilisticModel` relies on to wire a backbone to any distribution head.
 
@@ -199,7 +198,7 @@ The embedding system uses a registry pattern. Available embedding types:
 
 ## Point Forecast Models
 
-### MLPF - MLP Forecaster
+### MLPF: MLP Forecaster
 
 An MLP-based forecaster with attention-based feature combination. Separate `PastFutureEncoder` modules process each feature group (target, historical, calendar, exogenous, future covariates), and the resulting latent vectors are combined via multi-head attention, learned weights, or simple addition.
 
@@ -232,7 +231,7 @@ Registered name: `"mlpf"` | Domain: `"nn"` | Extends: [`NeuralModelConfig`](../c
 | `num_attention_heads` | `int` | `4` | Heads for `"attn-comb"` combination |
 
 
-### MLPGAM - MLP Generalized Additive Model
+### MLPGAM: MLP Generalized Additive Model
 
 Extends the MLPF architecture with a **generalized additive model (GAM) structure**: each feature group contributes independently to the final forecast via its own linear projection, and the outputs are summed. A **Lasso penalty** (`lambda_lasso`) encourages sparsity across group contributions.
 
@@ -250,7 +249,7 @@ Registered name: `"mlpgam"` | Domain: `"nn"` | Extends: [`NeuralModelConfig`](..
 | `lambda_lasso` | `float` | `1e-6` | Lasso (L1) penalty coefficient for group-level sparsity |
 
 
-### MLPGAF - MLP with Gated Additive Features
+### MLPGAF: MLP with Gated Additive Features
 
 Extends the GAM structure with **learned feature gates**, a configurable **group scheme**, and a choice of **cross-group fusion strategy**. Each feature group is encoded independently and then combined via additive, concatenation, or input-conditioned gated fusion. Gates can be applied either at the input (feature-level sparsity) or at the latent encoder output (representation-level selection). A warm-up schedule (`warmup_epochs`) gradually activates the gate penalty.
 
@@ -274,7 +273,7 @@ Registered name: `"mlpgaf"` | Domain: `"nn"` | Extends: [`NeuralModelConfig`](..
 | `dropout` | `float` | `0.1` | Dropout probability |
 | `alpha` | `float` | `0.2` | MSE/MAE loss weighting |
 | `use_revin` | `bool` | `False` | Apply Reversible Instance Normalization to input series |
-| `use_gate` | `bool` | `True` | When `False`, gates are bypassed - features pass through unmodified. Use as the gate-absent baseline in ablations |
+| `use_gate` | `bool` | `True` | When `False`, gates are bypassed: features pass through unmodified. Use as the gate-absent baseline in ablations |
 | `lambda_weight` | `float` | `1e-6` | L1 regularization on encoder weights |
 | `lambda_gate` | `float` | `1e-6` | Sparsity penalty on gate activations (only used when `gate_position="input"`) |
 | `delta` | `float` | `0.05` | Stability constant in gate penalty computation |
@@ -282,19 +281,19 @@ Registered name: `"mlpgaf"` | Domain: `"nn"` | Extends: [`NeuralModelConfig`](..
 | `gate_type` | `Literal["sigmoid"]` | `"sigmoid"` | Activation function used for gating |
 | `warmup_epochs` | `int` | `5` | Epochs over which gate penalty is linearly ramped up |
 | `group_scheme` | `Literal["5group", "3group", "2group"]` | `"2group"` | Feature grouping strategy. `"2group"`: one past encoder and one future encoder (MLPGAM-equivalent split). `"5group"`: original five semantic groups (historical target, historical, exogenous, calendar, future covariates). `"3group"`: merges past groups and future groups, keeps exogenous separate |
-| `fusion_type` | `Literal["additive", "concat", "gated"]` | `"gated"` | How group branch projections are combined. `"gated"`: input-conditioned softmax weights (CrossGroupFusion) - the model learns per-sample branch trust. `"additive"`: sums branch projections (original GANF behaviour). `"concat"`: concatenates then projects through a shared head |
-| `gate_position` | `Literal["input", "latent"]` | `"latent"` | Where gates are applied. `"latent"`: gates operate on encoder outputs in representation space - the encoder sees all features unmasked, identical to MLPGAM, and the gate performs per-latent-dimension selection. `"input"`: gates multiply each raw input feature before encoding, with L1 sparsity penalty applied |
+| `fusion_type` | `Literal["additive", "concat", "gated"]` | `"gated"` | How group branch projections are combined. `"gated"`: input-conditioned softmax weights (CrossGroupFusion): the model learns per-sample branch trust. `"additive"`: sums branch projections (original GANF behaviour). `"concat"`: concatenates then projects through a shared head |
+| `gate_position` | `Literal["input", "latent"]` | `"latent"` | Where gates are applied. `"latent"`: gates operate on encoder outputs in representation space: the encoder sees all features unmasked, identical to MLPGAM, and the gate performs per-latent-dimension selection. `"input"`: gates multiply each raw input feature before encoding, with L1 sparsity penalty applied |
 | `disabled_groups` | `list[str]` | `[]` | Group names to zero-out during the forward pass. Used for ablation conditions. Valid names depend on `group_scheme` |
 
 
-### N-HiTS - Neural Hierarchical Interpolation for Time Series
+### N-HiTS: Neural Hierarchical Interpolation for Time Series
 
 N-HiTS decomposes the forecasting problem into multiple resolution levels using **stacked hierarchical interpolation blocks**. Each stack processes the input at a different temporal resolution:
 
 1. **Input pooling** - a `MaxPool1d` or `AvgPool1d` layer with a per-stack kernel size (`n_pool_kernel_size`) downsamples the lookback window to capture patterns at different scales.
-2. **MLP processing** - within each stack, one or more MLP blocks (`n_blocks`) with configurable layer sizes (`mlp_units`) produce basis expansion coefficients.
-3. **Interpolation** - the low-resolution coefficients are upsampled back to the forecast horizon using the chosen `interpolation_mode` (linear, nearest, or cubic), with a per-stack downsampling factor (`n_freq_downsample`) controlling the number of coefficients.
-4. **Hierarchical summation** - forecasts from all stacks are summed to produce the final prediction, combining coarse global trends with fine local patterns.
+2. **MLP processing**: within each stack, one or more MLP blocks (`n_blocks`) with configurable layer sizes (`mlp_units`) produce basis expansion coefficients.
+3. **Interpolation**: the low-resolution coefficients are upsampled back to the forecast horizon using the chosen `interpolation_mode` (linear, nearest, or cubic), with a per-stack downsampling factor (`n_freq_downsample`) controlling the number of coefficients.
+4. **Hierarchical summation**: forecasts from all stacks are summed to produce the final prediction, combining coarse global trends with fine local patterns.
 
 :::{admonition} Config class: `NHITSConfig`
 :class: info
@@ -324,16 +323,16 @@ The lists `stack_types`, `n_blocks`, `mlp_units`, `n_pool_kernel_size`, and `n_f
 :::
 
 
-### RNN - Recurrent Neural Network Forecaster
+### RNN: Recurrent Neural Network Forecaster
 
 A GRU/LSTM-based sequence model. The lookback window is processed step-by-step by a stacked recurrent network, and the **final hidden state** is projected to the forecast horizon. A `LayerNorm` is applied to the latent vector before projection, and an optional bidirectional mode doubles the encoding capacity.
 
 Key architectural details:
 
-- **Cell type** - `"gru"` (default) or `"lstm"`. GRU has fewer parameters and often trains faster; LSTM provides gated memory that can help on longer lookback windows.
-- **Bidirectional** - when enabled, a forward and backward pass over the past window are concatenated, doubling `encode_size = hidden_size × 2`.
-- **Encode contract** - `encode(x)` extracts the past feature window, runs the RNN, extracts the final hidden state (concatenating both directions if bidirectional), and applies `LayerNorm`. This makes `RNNForecastNetwork` directly compatible with all parametric and quantile distribution heads.
-- **Multi-layer dropout** - inter-layer dropout is active only when `n_layers > 1`; a single-layer RNN has no dropout applied by PyTorch to the recurrent connections.
+- **Cell type**: `"gru"` (default) or `"lstm"`. GRU has fewer parameters and often trains faster; LSTM provides gated memory that can help on longer lookback windows.
+- **Bidirectional**: when enabled, a forward and backward pass over the past window are concatenated, doubling `encode_size = hidden_size × 2`.
+- **Encode contract**: `encode(x)` extracts the past feature window, runs the RNN, extracts the final hidden state (concatenating both directions if bidirectional), and applies `LayerNorm`. This makes `RNNForecastNetwork` directly compatible with all parametric and quantile distribution heads.
+- **Multi-layer dropout**: inter-layer dropout is active only when `n_layers > 1`; a single-layer RNN has no dropout applied by PyTorch to the recurrent connections.
 
 :::{admonition} Config class: `RNNConfig`
 :class: info
@@ -368,7 +367,7 @@ Setting `bidirectional=True` doubles `encode_size` from `hidden_size` to `hidden
 
 ## Probabilistic Models
 
-Probabilistic NN models use the **backbone/head architecture** from `twiga/models/nn/prob/core.py`. Each architecture (MLPF, MLPGAM, MLPGAF, NHITS) can be paired with any distribution head by selecting the appropriate config class. `TwigaForecaster` resolves the pairing automatically when you pass a `distribution` field or use a named probabilistic config.
+Probabilistic NN models use the **backbone/head architecture** from `twiga/models/nn/prob/core.py`. Each architecture (MLPF, MLPGAM, MLPGAF, NHITS) can be paired with any distribution head by selecting the appropriate config class. `TwigaForecaster` resolves the pairing automatically from a `distribution` field or a named probabilistic config.
 
 ### How the backbone/head pattern works
 
@@ -383,7 +382,7 @@ z = backbone.encode(x)          # (B, encode_size)
 loss, metric = head.step(z, y, metric_fn, epoch)
 ```
 
-Because `hidden_size` is injected from `backbone.encode_size`, distribution heads are **backbone-agnostic**  -  the same `NormalDistribution` head works with MLPF, MLPGAM, MLPGAF, and NHITS without modification.
+Because `hidden_size` is injected from `backbone.encode_size`, distribution heads are **backbone-agnostic**: the same `NormalDistribution` head works with MLPF, MLPGAM, MLPGAF, and NHITS without modification.
 
 ### Available probabilistic variants
 
@@ -421,7 +420,7 @@ from twiga.models.nn.mlpf_model import MLPFConfig
 mlpf_config = MLPFConfig.from_data_config(data_config, distribution="normal")
 ```
 
-### MLPF-QR - MLPF with Quantile Regression
+### MLPF-QR: MLPF with Quantile Regression
 
 Extends the MLPF architecture with a **multi-quantile output head**. Instead of producing a single point forecast, MLPF-QR outputs one forecast per quantile, trained with either a pinball loss or a smoothed Huber-pinball variant.
 
@@ -443,7 +442,7 @@ Registered name: `"mlpfqr"` | Domain: `"nn"` | Extends: `MLPFConfig`
 All other fields are inherited from `MLPFConfig`. See [Quantile Regression](../probabilistic/quantile-regression.md) for details on the loss functions and quantile calibration.
 
 
-### FPQR Models - Full Parameterised Quantile Regression
+### FPQR Models: Full Parameterised Quantile Regression
 
 Full Parameterised Quantile Regression (FPQR) extends standard QR by making the quantile levels themselves learnable during training. Instead of forecasting fixed quantiles (e.g., [0.1, 0.5, 0.9]), the model learns to predict where the quantiles should be positioned to best fit the data, adapting the quantile set for each sample.
 
@@ -492,7 +491,7 @@ preds, metrics = forecaster.evaluate_quantile_forecast(test_df)
 See [Quantile Regression](../probabilistic/quantile-regression.md) for loss functions and calibration details.
 
 
-### MLPGAM-CRC - MLPGAM with Conditional Residual Calibration
+### MLPGAM-CRC: MLPGAM with Conditional Residual Calibration
 
 Pairs the MLPGAM backbone with an `AdditiveCRCDistribution` head. The backbone's additive mean (the sum of group-wise projections) is used directly as $\mu$ - no extra linear projection is applied - so the GAM decomposition is fully preserved. A two-layer sigma MLP, conditioned on the detached $\mu$, learns to predict the per-step absolute residual $|y - \mu|$.
 
@@ -528,7 +527,7 @@ See [CRC Distribution](../probabilistic/distributions.md#conditional-residual-ca
 :::{admonition} Choosing a distribution
 :class: tip
 
-Use **Normal/Laplace** for general energy targets. **Gamma/LogNormal** for strictly positive variables (solar generation, prices). **Beta** for capacity factors or state-of-charge (bounded [0, 1]). **StudentT** for spot prices with very heavy tails. **QR/FPQR** when you want quantiles directly without a parametric assumption.
+Use **Normal/Laplace** for general energy targets. **Gamma/LogNormal** for strictly positive variables (solar generation, prices). **Beta** for capacity factors or state-of-charge (bounded [0, 1]). **StudentT** for spot prices with very heavy tails. **QR/FPQR** for quantiles directly without a parametric assumption.
 :::
 
 
@@ -536,7 +535,7 @@ Use **Normal/Laplace** for general energy targets. **Gamma/LogNormal** for stric
 
 ### Creating a Model via `from_data_config`
 
-The recommended way to instantiate a neural network model is through the `from_data_config` classmethod on the config class. This automatically computes the input and output dimensions from your [`DataPipelineConfig`](../core/config.md#datapipelineconfig).
+The recommended way to instantiate a neural network model is through the `from_data_config` classmethod on the config class. This automatically computes the input and output dimensions from the [`DataPipelineConfig`](../core/config.md#datapipelineconfig).
 
 ```python
 from twiga.core.config import DataPipelineConfig, ExperimentConfig
@@ -557,7 +556,7 @@ data_config = DataPipelineConfig(
     target_scaler="robust",
 )
 
-# 2. Create model configs - dimensions are inferred automatically
+# 2. Create model configs: dimensions are inferred automatically
 mlpf_config = MLPFConfig.from_data_config(
     data_config,
     max_epochs=50,
@@ -661,7 +660,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPF - point model
+### MLPF: point model
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpf_model.MLPFConfig
@@ -673,7 +672,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPF - parametric variants
+### MLPF: parametric variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpfnormal_model.MLPFNormalConfig
@@ -707,7 +706,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPF - quantile variants
+### MLPF: quantile variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpfqr_model.MLPFQRConfig
@@ -728,7 +727,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPGAM - point model
+### MLPGAM: point model
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpgam_model.MLPGAMConfig
@@ -740,7 +739,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPGAM - parametric variants
+### MLPGAM: parametric variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpgamnormal_model.MLPGAMNormalConfig
@@ -774,7 +773,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPGAM - quantile and CRC variants
+### MLPGAM: quantile and CRC variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpgamqr_model.MLPGAMQRConfig
@@ -794,7 +793,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPGAF - point model
+### MLPGAF: point model
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpgaf_model.MLPGAFConfig
@@ -806,7 +805,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPGAF - parametric variants
+### MLPGAF: parametric variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpgafnormal_model.MLPGAFNormalConfig
@@ -840,7 +839,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### MLPGAF - quantile and CRC variants
+### MLPGAF: quantile and CRC variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.mlpgafqr_model.MLPGAFQRConfig
@@ -860,7 +859,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### N-HiTS - point model
+### N-HiTS: point model
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.nhits_model.NHITSConfig
@@ -872,7 +871,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### N-HiTS - parametric variants
+### N-HiTS: parametric variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.nhitsnormal_model.NHITSNormalConfig
@@ -906,7 +905,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### N-HiTS - quantile and CRC variants
+### N-HiTS: quantile and CRC variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.nhitsqr_model.NHITSQRConfig
@@ -926,7 +925,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### RNN - point model
+### RNN: point model
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.rnn_model.RNNConfig
@@ -938,7 +937,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### RNN - parametric variants
+### RNN: parametric variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.rnnnormal_model.RNNNormalConfig
@@ -972,7 +971,7 @@ See [Quantile Regression](../probabilistic/quantile-regression.md) for a full wa
    :show-inheritance:
 ```
 
-### RNN - quantile variants
+### RNN: quantile variants
 
 ```{eval-rst}
 .. autoclass:: twiga.models.nn.rnnqr_model.RNNQRConfig

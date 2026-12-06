@@ -1,7 +1,6 @@
 # Evaluation Metrics
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
 - `twiga/core/metrics/point.py`
 - `twiga/core/metrics/interval.py`
@@ -11,7 +10,7 @@
 - `twiga/core/metrics/decision.py`
 - `twiga/core/metrics/events.py`
 
-</details>
+::::
 
 Twiga provides a comprehensive set of metrics for evaluating point forecasts, prediction intervals, quantile forecasts, and full probabilistic forecasts. All metrics operate on NumPy arrays and are accessible via {func}`~twiga.core.metrics.evaluate_forecast`.
 
@@ -53,7 +52,7 @@ It is a standalone function (not part of `get_pointwise_metrics`) because it req
 from twiga.core.metrics import skill_score
 
 ss = skill_score(y, y_hat, y_naive=seasonal_naive_forecast, metric="mae")
-# ss > 0: model beats the baseline; ss = 0: no improvement; ss < 0: worse
+# ss > 0: model outperforms the baseline; ss = 0: no improvement; ss < 0: worse
 ```
 
 ### Using Point Metrics
@@ -79,7 +78,7 @@ Defined in `twiga/core/metrics/interval.py`. Used via `evaluate_interval_forecas
 | Coverage (PICP) | `picp` | $\frac{1}{n}\sum_t \mathbf{1}[L_t \leq y_t \leq U_t]$ | Proportion of true values within prediction intervals |
 | ACE | `ace` | $PICP - (1 - \alpha)$ | Average Coverage Error: signed deviation from the nominal level |
 | NMPI | `nmpi` | $\frac{\text{median}(U_t - L_t)}{\text{scale}}$ | Normalised Median Prediction Interval width |
-| CWE | `cwe` | $\lambda \cdot \frac{(1+\beta^2)\,\gamma_{\text{picp}}\,\gamma_{\text{nmpi}}}{\beta^2\,\gamma_{\text{nmpi}} + \gamma_{\text{picp}}}$ | Coverage–Width–Error: harmonic mean of coverage and width scores, weighted by forecast accuracy |
+| CWE | `cwe` | $\lambda \cdot \frac{(1+\beta^2)\,\gamma_{\text{picp}}\,\gamma_{\text{nmpi}}}{\beta^2\,\gamma_{\text{nmpi}} + \gamma_{\text{picp}}}$ | Coverage-Width-Error: harmonic mean of coverage and width scores, weighted by forecast accuracy |
 | γ_picp | - | $\frac{e^{-\|\text{PICP}-(1-\alpha)\|} - m}{1-m},\; m = \min(e^{-(1-\alpha)},\,e^{-\alpha})$ | Coverage adequacy: peaks at 1 when PICP equals the target; decays symmetrically for both under-coverage and over-coverage |
 | γ_nmpi | - | $\begin{cases}\frac{e^{-k(p-\hat{p})}-e^{-kp}}{1-e^{-kp}} & \hat{p}<p \\ \frac{e^{-k(\hat{p}-p)}-e^{-k(1-p)}}{1-e^{-k(1-p)}} & \hat{p}\geq p\end{cases}$ | Width score: peaks at 1 when NMPI equals the reference κ/R; penalises both too-narrow and too-wide intervals |
 | **MSIS** | `msis` | $\frac{\frac{1}{n}\sum_t\!\left[(U_t\!-\!L_t) + \frac{2}{\alpha}(L_t\!-\!y_t)\mathbf{1}_{y_t < L_t} + \frac{2}{\alpha}(y_t\!-\!U_t)\mathbf{1}_{y_t > U_t}\right]}{\frac{1}{T-s}\sum_{i=s+1}^{T}\|y_i - y_{i-s}\|}$ | Mean Scaled Interval Score - M4/M5 competition standard |
@@ -94,7 +93,7 @@ from twiga.core.metrics import msis
 score = msis(true, lower, upper, y_train=training_series, alpha=0.1, seasonality=24)
 ```
 
-### CWE - Coverage–Width–Error
+### CWE: Coverage-Width-Error
 
 CWE is the primary interval quality metric in Twiga. It uses the **F-β harmonic mean** of two sub-scores, weighted by point-forecast accuracy λ:
 
@@ -124,16 +123,16 @@ from twiga.core.metrics.interval import get_interval_metrics
 # Default: std spread, max scale
 df = get_interval_metrics(true, lower, upper, alpha=0.1)
 
-# IQR spread - robust to outliers and heavy tails
+# IQR spread: robust to outliers and heavy tails
 df = get_interval_metrics(true, lower, upper, alpha=0.1, spread="iqr")
 
-# MAD spread - best for bimodal or heavily skewed targets (e.g. solar with nights)
+# MAD spread: best for bimodal or heavily skewed targets (e.g. solar with nights)
 df = get_interval_metrics(true, lower, upper, alpha=0.1, spread="mad")
 
 # Custom scale denominator
 df = get_interval_metrics(true, lower, upper, alpha=0.1, nmpi_scale="range")
 
-# Pass your own κ directly (e.g. domain knowledge on expected width)
+# Pass a chosen κ directly (e.g. domain knowledge on expected width)
 df = get_interval_metrics(true, lower, upper, alpha=0.1, true_nmpi=15.0)
 ```
 
@@ -165,7 +164,7 @@ metrics_df = evaluate_interval_forecast(result, alpha=0.1, spread="mad", nmpi_sc
 :::{admonition} Note
 :class: note
 
-`evaluate_interval_forecast()` computes both point metrics and interval metrics for each forecast day. The `alpha` parameter should match the significance level used during [conformal calibration](../probabilistic/conformal-prediction.md). CWE is always in [0, 1] - higher is better.
+`evaluate_interval_forecast()` computes both point metrics and interval metrics for each forecast day. The `alpha` parameter should match the significance level used during [conformal calibration](../probabilistic/conformal-prediction.md). CWE is always in [0, 1]: higher is better.
 :::
 
 
@@ -203,6 +202,31 @@ metrics_df = evaluate_quantile_forecast(result, alpha=0.1)
 # Columns: point metrics + picp | ace | nmpi | cwe | pinball | wql | crps | calibration_error | sharpness
 ```
 
+### Crossing, Calibration Tests and Recalibration
+
+A quantile model can return a lower value at a higher level. Scores such as the CRPS sort the quantiles first, which hides the crossing, so `crossing_rates` measures it on the quantiles as the model returned them. It reports the share of forecasts with any crossing, the share of crossing level pairs, and the mean depth of a crossing relative to the forecast's range.
+
+```python
+from twiga.core.metrics import calibration_report, crossing_rates
+
+# quantiles: (days, levels, steps, targets); average over days and steps, one value per target
+rates = crossing_rates(quantiles, quantile_axis=1, axis=(0, 1))
+
+# Kupiec and Christoffersen tests at each tail level and for the 90 % interval
+report = calibration_report(actual, quantiles[..., 0], levels, tail_levels=(0.05, 0.95), intervals=(0.90,))
+```
+
+`calibration_report` takes the exceptions in the order of the flattened observations, so lay them out in time order (day by day, then step by step). The independence part of the Christoffersen test reads that order. Missing observations leave the sequence.
+
+The PIT of an observation is the forecast's probability of a value at or below it. `pit_from_quantiles` reads it from grid quantiles, linear between the levels. Beyond the outermost levels it extends the distribution with exponential tails. With `tails="clip"` it stops at the end levels instead. The function `recalibrate_quantiles` uses the PIT of a validation window to move each test quantile to the level the forecast reaches in practice (Kuleshov, Fenner and Ermon, 2018). The validation window must precede the test window and must not overlap it.
+
+```python
+from twiga.distributions.recalibration import pit_from_quantiles, recalibrate_quantiles
+
+pit = pit_from_quantiles(actual, quantiles, levels)  # (days, steps, targets)
+calibrated = recalibrate_quantiles(val_actual, val_quantiles, test_quantiles, levels, axis=(0, 1))  # per target
+```
+
 
 ## Probabilistic Metrics
 
@@ -211,12 +235,14 @@ Defined in `twiga/core/metrics/parametric.py`. Used via `evaluate_parametric_for
 | Metric | Key | Formula | Description |
 |---|---|---|---|
 | CRPS | `crps` | $\mathbb{E}_F\|X - y\| - \tfrac{1}{2}\mathbb{E}_F\|X - X'\|$ | Sample-based CRPS - proper scoring rule generalising MAE to distributions |
-| CRPS (PWM) | `crps_pwm` | (PWM estimator of the same quantity) | CRPS via Probability Weighted Moments - more stable for small sample counts |
+| CRPS (PWM) | `crps_pwm` | (PWM estimator of the same quantity) | CRPS via Probability Weighted Moments: more stable for small sample counts |
 | **DSS** | `dss` | $\frac{(y_t - \mu_t)^2}{\sigma_t^2} + 2\log\sigma_t$ | Dawid-Sebastiani Score - proper rule jointly rewarding calibration and sharpness |
 | **Energy Score** | `energy_score` | $\mathbb{E}_F\|\mathbf{X}-\mathbf{y}\|_2 - \tfrac{1}{2}\mathbb{E}_F\|\mathbf{X}-\mathbf{X}'\|_2$ | Multivariate generalisation of CRPS for joint forecast distributions |
 | **Variogram Score** | `variogram_score` | $\sum_{i,j} w_{ij}(|y_i-y_j|^p - \mathbb{E}_F|X_i-X_j|^p)^2$ | Sensitive to the dependence structure, where the Energy Score is not |
 | **Brier Score** | `brier_score` | $\frac{1}{n}\sum_t(\hat{p}_t - o_t)^2$ | Probabilistic binary event forecast accuracy |
 | NLL | `nll` | $-\frac{1}{n}\sum_t\log f(y_t\mid\theta_t)$ | Negative log-likelihood under the predictive distribution |
+
+With $m$ members the sample CRPS divides the sum over pairs by $m^2$, so it depends on the ensemble size. The option `fair=True` of `continuous_ranked_probability_score` divides it by $m(m-1)$ instead. This is the fair CRPS of Ferro (2014), which compares ensembles of different sizes. Pass `axis=()` to keep one score per observation.
 
 ### Dawid-Sebastiani Score (DSS)
 
@@ -299,6 +325,52 @@ metrics_df = get_probabilistic_metrics(true, samples=ensemble_samples)
 ```
 
 
+## Tail, Stratified and Ensemble-Size-Free Scores
+
+The CRPS averages over the whole distribution, and the CWE averages coverage and width over the whole test period. Four scores answer narrower questions that arise when a forecast supports a decision against a limit.
+
+| Function | Module | What it measures |
+|---|---|---|
+| `threshold_weighted_crps` | `twiga.core.metrics.quantile` | CRPS restricted to the region above (`tail="upper"`) or below (`tail="lower"`) a threshold, from quantile forecasts (Gneiting and Ranjan, 2011) |
+| `threshold_weighted_crps_samples` | `twiga.core.metrics.parametric` | The same score from samples; the upper and lower scores at one threshold add up to the CRPS |
+| `qwcrps` | `twiga.core.metrics.quantile` | CRPS with weights over the quantile levels (`"uniform"`, `"center"`, `"tails"`, `"left"`, `"right"` or a callable) |
+| `energy_score(..., fair=True)` | `twiga.core.metrics.parametric` | Energy score with the unbiased pair estimator, so that ensembles of different sizes can be compared |
+| `coverage_width_criterion` | `twiga.core.metrics.interval` | Coverage-width criterion of Khosravi et al.: normalised width multiplied by a penalty when the coverage falls short of the nominal level; a baseline composite, not a proper score |
+| `conditional_cwe` | `twiga.core.metrics.interval` | CWE computed within each stratum (for example the hour of day) and then averaged, so that an interval of constant width that over-covers quiet hours and under-covers busy ones is penalised |
+
+Threshold-weighted and quantile-weighted scores depend on the grid of quantile levels, so compare them only between forecasts on the same grid.
+
+```python
+import numpy as np
+
+from twiga.core.metrics import conditional_cwe, coverage_width_criterion, qwcrps, threshold_weighted_crps
+from twiga.core.metrics.parametric import energy_score, threshold_weighted_crps_samples
+
+generator = np.random.default_rng(7)
+actual = generator.gamma(2.0, 1.5, size=500)  # load in kW
+levels = np.array([0.05, 0.25, 0.5, 0.75, 0.95])
+quantiles = np.quantile(generator.gamma(2.0, 1.5, size=(2000, 1)), levels, axis=0).T.repeat(500, axis=0)  # (500, 5)
+samples = generator.gamma(2.0, 1.5, size=(50, 500))  # (members, observations)
+
+# Score only the region above a 6 kW limit, from quantiles or from samples.
+upper = threshold_weighted_crps(actual, quantiles, levels, threshold=6.0, tail="upper", quantile_axis=-1)
+upper_samples = threshold_weighted_crps_samples(actual, samples, threshold=6.0, tail="upper")
+
+# Weight the quantile levels towards both tails.
+tails = qwcrps(actual, quantiles, levels, weight="tails", quantile_axis=-1)
+
+# Unbiased energy score, comparable across ensemble sizes.
+fair = energy_score(actual, samples, fair=True)
+
+# Coverage and width of the 90 % interval, overall and within strata of the hour of day.
+lower, upper_bound = quantiles[:, 0], quantiles[:, -1]
+inside = (actual >= lower) & (actual <= upper_bound)
+width = np.mean(upper_bound - lower) / np.ptp(actual)
+cwc = coverage_width_criterion(width, inside.mean(), alpha=0.1)
+hour = np.arange(500) % 24
+stratified = conditional_cwe(actual, lower, upper_bound, strata=hour, alpha=0.1, min_count=20)
+```
+
 ## Event Forecasts and Their Value
 
 Defined in `twiga/core/metrics/events.py` and `twiga/core/metrics/decision.py`. A decision such as a warning turns on an **event**: a quantity stays beyond a limit for at least a duration, for example apparent power above a headroom limit for two hours. An event is a run, so the same definition gives the outcome $o \in \{0, 1\}$ of each observed day and the forecast probability from the scenarios of the forecast day,
@@ -316,6 +388,9 @@ The probability of a run depends on the dependence between steps, which the pred
 | `probability_scores` | Brier score, its fair version, skill against a reference rate and the Murphy decomposition |
 | `relative_economic_value_curve` | value of acting on the probability, by cost-loss ratio |
 | `warning_scores` | scores of a binary warning at one operating point |
+| `probability_from_cdf` | probability of a one-step event from the predictive CDF at the limit |
+| `rate_by_step` | the event's rate at each step of the day in the training window: a climatology by hour |
+| `cost_loss_expense` | total expense of acting on the probability at each cost-loss ratio, which adds up over folds |
 
 A value that is not finite is never beyond a limit and ends a run, and a value exactly at the limit is not beyond it.
 
@@ -338,9 +413,23 @@ scores = probability_scores(p, observed, reference_rate=observed.mean())
 ratios, value = relative_economic_value_curve(p, observed)
 ```
 
+The Schaake shuffle needs a template of past days. `recent_templates` takes the days just before each forecast day, and `similar_templates` takes the past days nearest the day's median forecast, with each target divided by its spread. Both use only days strictly before the forecast day. A Gaussian copula over many lead times and targets needs a correlation that stays positive definite with few days: `oas_correlation` shrinks it towards the identity, and `nearest_correlation` repairs a matrix built piece by piece (both in `twiga.core.stats.target_dependence`).
+
+A one-step probability can also be calibrated without scenarios. `recalibrate_probability` passes the predictive CDF at the limit through the empirical distribution of the calibration window's PIT values. `shift_quantiles` moves every level away from the median by one conformal threshold (both in `twiga.distributions.recalibration`).
+
+```python
+from twiga.distributions.scenarios import recent_templates
+
+# history: (observed days, steps, targets) of complete days, history_days: their dates
+templates = recent_templates(history, history_days, forecast_days, members=200)  # (200, days, steps, targets)
+coupled = schaake_shuffle(independent, templates)
+```
+
+The [network-limit violations tutorial](../tutorials/notebooks/21-network-limit-violations.ipynb) scores two-hour overloads of a substation this way, with independent and Schaake-shuffled scenarios.
+
 ## Analytical Parametric Scoring
 
-Defined in `twiga/core/metrics/parametric.py`. Closed-form implementations for common parametric distributions - no Monte Carlo sampling needed.
+Defined in `twiga/core/metrics/parametric.py`. Closed-form implementations for common parametric distributions: no Monte Carlo sampling needed.
 
 | Metric | Key | Distribution | Formula | Description |
 |---|---|---|---|---|
@@ -406,7 +495,7 @@ m5_uncertainty = wspl.groupby(["model", "Folds"])["wspl"].mean()  # levels weigh
 
 Two M5 lessons are built into these functions:
 
-- **Report by level.** No method won at every aggregation level: the winner ranked 11th–13th at the item levels, and the runner-up ranked near last there. Use `hierarchical_scores` before concluding one model is best.
+- **Report by level.** No method won at every aggregation level: the winner ranked 11th to 13th at the item levels, and the runner-up ranked near last there. Use `hierarchical_scores` before concluding one model is best.
 - **Report stability.** The winner chose his ensemble on the mean *and* the standard deviation of cross-validation error. `fold_stability` gives both.
 
 The [panel forecasting tutorial](../tutorials/notebooks/19-panel-forecasting.ipynb) applies these metrics to 500 M5 products aggregated to months.
@@ -429,20 +518,25 @@ Tests *unconditional* equal accuracy.  The loss differential $d_t = g(e_{1,t}) -
 
 $$DM = \frac{\bar{d}}{\sqrt{\hat{\sigma}^2_{\text{HAC}} / T}} \xrightarrow{d} \mathcal{N}(0,1)$$
 
+The rows of the arrays are forecast origins and the columns the steps ahead. The horizon `h` counts origins, not steps: it is the number of successive rows whose forecasts overlap, `ceil(horizon / stride)`, and the HAC variance uses `h - 1` lags. A day-ahead forecast made once a day (one row per day) has `h = 1`; a 24-step forecast made every hour has `h = 24`. A larger `h` stays valid but loses power. A Ljung-Box test on the differential (`ljung_box_test`) shows whether autocorrelation is left for a larger `h` to absorb.
+
 ```python
 from twiga.core.metrics import diebold_mariano_test
 
-# Multivariate (single test, averaging across steps)
-p = diebold_mariano_test(p_real, p_pred_1, p_pred_2, norm=1, version="multivariate", h=24)
+# Day-ahead forecasts made once a day: arrays of shape (n_days, 24), so h = 1.
+# Multivariate: one test on the daily mean of the 24 differences.
+p = diebold_mariano_test(p_real, p_pred_1, p_pred_2, norm=1, version="multivariate", h=1)
 
-# Univariate (one test per step, e.g. per hour in a 24h horizon)
-p_per_hour = diebold_mariano_test(p_real, p_pred_1, p_pred_2, norm=1, version="univariate", h=24)
+# Univariate: one test per step; correct the 24 p-values with benjamini_hochberg.
+p_per_hour = diebold_mariano_test(p_real, p_pred_1, p_pred_2, norm=1, version="univariate", h=1)
 # p_per_hour.shape == (24,)
 ```
 
+The [statistical tests tutorial](../tutorials/notebooks/25-statistical-tests.ipynb) chooses `h` this way and reads every test of this page on half-hourly net load.
+
 ### Giacomini-White (GW) Test
 
-Tests *conditional* predictive accuracy - it checks whether one forecast systematically exploits information the other ignores.  Uses instruments $h_t = [1, d_{t-1}]$ in an OLS regression; the test statistic is $T \cdot R^2 \sim \chi^2(q)$:
+Tests *conditional* predictive accuracy: it checks whether one forecast systematically exploits information the other ignores.  Uses instruments $h_t = [1, d_{t-1}]$ in an OLS regression; the test statistic is $T \cdot R^2 \sim \chi^2(q)$:
 
 ```python
 from twiga.core.metrics import giacomini_white_test
@@ -456,7 +550,7 @@ p_per_hour = giacomini_white_test(p_real, p_pred_1, p_pred_2, norm=1, version="u
 
 **When to use which test:**
 - Use **DM** for a straightforward comparison of two forecasts without conditioning on past information.
-- Use **GW** when you suspect one model exploits time-varying information (e.g., regime changes, calendar effects) that the other does not - GW is more powerful in these situations.
+- Use **GW** when one model may exploit time-varying information (e.g., structural changes, calendar effects) that the other does not: GW is more powerful in these situations.
 
 ### Comparing more than two conditions
 
@@ -495,10 +589,27 @@ Use `pairwise_dm_table` when every specific pairwise comparison matters (e.g. re
 model beats which in a results table); use `mcs_ranking` when the question is which models survive
 as a group, without inflating the false-positive rate across many pairwise tests.
 
+### Deciding whether a candidate replaces a reference
+
+`twiga.core.metrics.selection` turns the two tests into one decision on paired daily losses. The table has one row per forecast day in time order and one column per condition. A condition whose loss is missing on every day is dropped, and the others are compared on their common days.
+
+```python
+from twiga.core.metrics.selection import decide, decision_report, equivalence_bounds
+
+decision = decide(daily_losses, reference="seasonal naive")
+decision.outcome  # "reference", "not significant", "provisional" or "adopted"
+decision.describe()  # the outcome, the best condition, its change in per cent, the p-value and the MCS
+
+report = decision_report(daily_losses, reference="seasonal naive")  # every condition, best mean first
+bounds = equivalence_bounds(daily_losses, "seasonal naive", "small model")  # for a claim of "not worse"
+```
+
+The condition with the best mean replaces the reference only when its Diebold-Mariano test against the reference rejects after the Benjamini-Hochberg adjustment. The outcome is `adopted` when the Model Confidence Set keeps that condition alone, and `provisional` when it keeps others too. A test that fails to reject does not show that two conditions are equivalent. For a claim that a cheaper model is not worse, `equivalence_bounds` gives an upper bound on how much worse it can be, in per cent of the reference's mean loss.
+
 
 ## Unified Dispatch
 
-Use {func}`~twiga.core.metrics.evaluate_forecast` as the single entry point - it dispatches automatically based on `result.kind`:
+Use {func}`~twiga.core.metrics.evaluate_forecast` as the single entry point; it dispatches automatically based on `result.kind`:
 
 ```python
 from twiga.core.metrics import evaluate_forecast
@@ -519,6 +630,48 @@ Supported `kind` values:
 
 
 ## API Reference
+
+```{eval-rst}
+.. autofunction:: twiga.core.stats.target_dependence.oas_correlation
+```
+
+```{eval-rst}
+.. autofunction:: twiga.core.stats.target_dependence.nearest_correlation
+```
+
+```{eval-rst}
+.. automodule:: twiga.core.metrics.events
+   :members:
+```
+
+```{eval-rst}
+.. automodule:: twiga.core.metrics.decision
+   :members:
+```
+
+```{eval-rst}
+.. automodule:: twiga.distributions.scenarios
+   :members:
+```
+
+```{eval-rst}
+.. automodule:: twiga.core.metrics.selection
+   :members:
+```
+
+```{eval-rst}
+.. automodule:: twiga.core.metrics.crossing
+   :members:
+```
+
+```{eval-rst}
+.. autofunction:: twiga.core.metrics.calibration.calibration_report
+```
+
+```{eval-rst}
+.. automodule:: twiga.distributions.recalibration
+   :members:
+```
 
 ```{eval-rst}
 .. automodule:: twiga.core.metrics.panel
@@ -558,11 +711,25 @@ Supported `kind` values:
 ```
 
 ```{eval-rst}
+.. autofunction:: twiga.core.metrics.interval.coverage_width_criterion
+
+.. autofunction:: twiga.core.metrics.interval.conditional_cwe
+```
+
+```{eval-rst}
 .. autofunction:: twiga.core.metrics.quantile.evaluate_quantile_forecast
 ```
 
 ```{eval-rst}
 .. autofunction:: twiga.core.metrics.quantile.wql
+```
+
+```{eval-rst}
+.. autofunction:: twiga.core.metrics.quantile.qwcrps
+
+.. autofunction:: twiga.core.metrics.quantile.threshold_weighted_crps
+
+.. autofunction:: twiga.core.metrics.parametric.threshold_weighted_crps_samples
 ```
 
 ```{eval-rst}

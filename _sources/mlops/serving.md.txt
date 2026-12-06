@@ -1,13 +1,12 @@
 # Model Serving
 
-<details>
-<summary>Source files</summary>
+::::{dropdown} Source files
 
-- `twiga/serve/app.py`  -  `create_app()`
-- `twiga/serve/loader.py`  -  `ModelLoader`
-- `twiga/serve/schemas.py`  -  request / response schemas
+- `twiga/serve/app.py`: `create_app()`
+- `twiga/serve/loader.py`: `ModelLoader`
+- `twiga/serve/schemas.py`: request / response schemas
 
-</details>
+::::
 
 ## Overview
 
@@ -51,7 +50,7 @@ interactive OpenAPI docs are available at `http://localhost:8000/docs`.
 
 | Method | Path | Tag | Description |
 |--------|------|-----|-------------|
-| `GET` | `/health` | Ops | Readiness probe  -  returns model metadata |
+| `GET` | `/health` | Ops | Readiness probe: returns model metadata |
 | `POST` | `/predict` | Forecast | Point forecast |
 | `POST` | `/predict-interval` | Forecast | Conformal prediction interval |
 | `POST` | `/monitor/drift` | Monitor | Evidently data drift report |
@@ -73,7 +72,7 @@ Returns service status and loaded model metadata:
 ```
 
 `lookback_window_size` is the number of past records `/predict` expects in
-each call - read it at startup to size your request payloads dynamically.
+each call: read it at startup to size request payloads dynamically.
 
 ### `POST /predict`
 
@@ -99,7 +98,7 @@ provide horizon rows.
 Sending the wrong number of records returns **422** with a message naming
 the expected `lookback_window_size`.
 
-**Response**  -  `ForecastResponse`
+**Response**: `ForecastResponse`
 
 ```text
 {
@@ -125,7 +124,7 @@ Same request shape as `/predict` plus an `alpha` field:
 }
 ```
 
-**Response**  -  `IntervalResponse`
+**Response**: `IntervalResponse`
 
 ```text
 {
@@ -205,7 +204,7 @@ Key properties exposed after loading:
 
 ## Deployment tips
 
-**Pre-fork model loading**  -  For multi-worker deployments use gunicorn with
+**Pre-fork model loading**: For multi-worker deployments use gunicorn with
 `--preload` so the checkpoint is loaded once in the master process and forked
 into each worker, avoiding repeated disk I/O:
 
@@ -213,11 +212,11 @@ into each worker, avoiding repeated disk I/O:
 gunicorn serve:app -k uvicorn.workers.UvicornWorker -w 4 --preload
 ```
 
-**Health checks**  -  Wire `/health` to your container orchestrator's liveness
+**Health checks**: Wire `/health` to the container orchestrator's liveness
 and readiness probes.  The endpoint returns `status: "degraded"` if the model
 has not been loaded successfully.
 
-**Hot reload**  -  After saving a new checkpoint, trigger `/reload` via your
+**Hot reload**: After saving a new checkpoint, trigger `/reload` via the
 deployment pipeline instead of restarting the container.
 
 See [Pipeline](pipeline.md) for how `training_flow` saves checkpoints and

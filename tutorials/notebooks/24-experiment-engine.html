@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Experiment Engine: Declarative Benchmarks with Saved Runs &#8212; Twiga Forecast</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/twiga.css?v=d3a5a8d8" />
+    <link crossorigin="anonymous" rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../_static/documentation_options.js?v=df104e6e"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=3c7def43"></script>
+    <script>let toggleHintShow = 'Show';</script>
+    <script>let toggleHintHide = 'Hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/notebooks/24-experiment-engine';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../_static/twiga-icon.svg"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Designing an Experiment: From a Question to a Tested Answer" href="26-experiment-design.html" />
+    <link rel="prev" title="Inventory Decisions from Quantile Forecasts" href="22-inventory-decisions.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.8" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../../_static/twiga-logo-compact-light.svg" class="logo__image only-light" alt="Twiga Forecast"/>
+    <img src="../../_static/twiga-logo-compact.svg" class="logo__image only-dark pst-js-only" alt="Twiga Forecast"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../getting-started/index.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../core/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../models/index.html">
+    Models
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../probabilistic/index.html">
+    Probabilistic
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    Reference
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../mlops/index.html">
+    Deploy
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../developer-guide/index.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../changelog.html">
+    Changelog
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../gallery.html">
+    Gallery
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../overview.html">
+    Architecture
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/visualization.html">
+    Visualization
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/experiment-engine.html">
+    Experiment engine
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="dropdown tw-version-wrapper">
+  <button
+    class="btn dropdown-toggle tw-version-btn"
+    type="button"
+    data-bs-toggle="dropdown"
+    aria-expanded="false"
+    aria-label="Twiga version 1.1.8"
+  >
+    <span class="tw-version-label">v1.1.8</span>
+    <span class="tw-alpha-pill">alpha</span>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end tw-version-menu">
+    <div class="tw-version-info">
+      <p>
+        <strong>Twiga 1.1.8</strong> is in alpha.
+        The API may change before 1.0.
+      </p>
+      <a
+        href="https://github.com/sambaiga/twiga-forecast/blob/main/CHANGELOG.md"
+        class="tw-version-changelog-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View changelog <i class="bi bi-arrow-up-right-square"></i>
+      </a>
+    </div>
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/sambaiga/twiga-forecast" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/github.svg" class="icon-link-image" alt="GitHub"/></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/twiga/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/box-seam-fill.svg" class="icon-link-image" alt="PyPI"/></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../getting-started/index.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../core/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../models/index.html">
+    Models
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../probabilistic/index.html">
+    Probabilistic
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../mlops/index.html">
+    Deploy
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../developer-guide/index.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../changelog.html">
+    Changelog
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../gallery.html">
+    Gallery
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../overview.html">
+    Architecture
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/visualization.html">
+    Visualization
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/experiment-engine.html">
+    Experiment engine
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="dropdown tw-version-wrapper">
+  <button
+    class="btn dropdown-toggle tw-version-btn"
+    type="button"
+    data-bs-toggle="dropdown"
+    aria-expanded="false"
+    aria-label="Twiga version 1.1.8"
+  >
+    <span class="tw-version-label">v1.1.8</span>
+    <span class="tw-alpha-pill">alpha</span>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end tw-version-menu">
+    <div class="tw-version-info">
+      <p>
+        <strong>Twiga 1.1.8</strong> is in alpha.
+        The API may change before 1.0.
+      </p>
+      <a
+        href="https://github.com/sambaiga/twiga-forecast/blob/main/CHANGELOG.md"
+        class="tw-version-changelog-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View changelog <i class="bi bi-arrow-up-right-square"></i>
+      </a>
+    </div>
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/sambaiga/twiga-forecast" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/github.svg" class="icon-link-image" alt="GitHub"/></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/twiga/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/box-seam-fill.svg" class="icon-link-image" alt="PyPI"/></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Foundation</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="01-getting-started.html">Getting Started with Twiga</a></li>
+<li class="toctree-l1"><a class="reference internal" href="02-forecastability-analysis.html">Forecastability Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="03-feature-engineering.html">Feature Engineering</a></li>
+<li class="toctree-l1"><a class="reference internal" href="04-time-series-differencing.html">Time Series Differencing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="05-ml-point-forecasting.html">ML Point Forecasting with Multiple Models</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Evaluation &amp; Baselines</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="06-backtesting-and-evaluation.html">Backtesting &amp; Robust Evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="15-baseline-benchmarking.html">Baseline Benchmarking</a></li>
+<li class="toctree-l1"><a class="reference internal" href="20-probabilistic-evaluation.html">Evaluating Probabilistic Forecasts: Calibration Tests and Significance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="25-statistical-tests.html">Statistical Tests: How to Use Them and How to Read Them</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Probabilistic Forecasting</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="07-neural-networks.html">Neural Network Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="08-quantile-regression.html">Quantile Regression</a></li>
+<li class="toctree-l1"><a class="reference internal" href="09-parametric-distributions.html">Parametric Distributions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="10-conformal-prediction.html">Conformal Prediction &amp; Guaranteed Coverage</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Advanced Workflows</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="11-hyperparameter-tuning.html">Hyperparameter Tuning with Optuna</a></li>
+<li class="toctree-l1"><a class="reference internal" href="12-ensemble-strategies.html">Ensemble Strategies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="13-custom-models.html">Custom Models &amp; Extension Points</a></li>
+<li class="toctree-l1"><a class="reference internal" href="14-typed-forecast-results.html">Typed Forecast Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="16-shap-feature-attribution.html">SHAP Feature Attribution</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">MLOps</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="17-mlops-tracking-serving.html">MLOps: Tracking, Serving &amp; Monitoring</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Foundation Models</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="18-foundational-models.html">Zero-Shot Foundation Models</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Many Series</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="19-panel-forecasting.html">Panel Forecasting: Many Products, One Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="23-hierarchical-reconciliation.html">Hierarchical Reconciliation: Coherent Forecasts at Every Level</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Decisions</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="21-network-limit-violations.html">Forecasting Violations of a Network Limit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="22-inventory-decisions.html">Inventory Decisions from Quantile Forecasts</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Experiments</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Experiment Engine: Declarative Benchmarks with Saved Runs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="26-experiment-design.html">Designing an Experiment: From a Question to a Tested Answer</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Tutorials</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Experiment Engine: Declarative Benchmarks with Saved Runs</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="experiment-engine-declarative-benchmarks-with-saved-runs">
+<h1>Experiment Engine: Declarative Benchmarks with Saved Runs<a class="headerlink" href="#experiment-engine-declarative-benchmarks-with-saved-runs" title="Link to this heading">#</a></h1>
+<p><strong>Author</strong>: Anthony Faustine, sambaiga&#64;gmail.com</p>
+<p><img alt="Level" src="https://img.shields.io/badge/level-advanced-red" /> <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-blue" /> <img alt="Twiga" src="https://img.shields.io/badge/twiga-forecast-orange" /> <img alt="Time" src="https://img.shields.io/badge/time-~2%20min-lightgrey" /></p>
+<hr class="docutils" />
+<p><strong>What you’ll build</strong></p>
+<p>A benchmark of four forecasters on the monthly sales of 500 retail items, declared once and run by <code class="docutils literal notranslate"><span class="pre">twiga.experiment.ExperimentEngine</span></code>:</p>
+<ul class="simple">
+<li><p><strong>A declared protocol</strong>: the conditions, the data and the folds in one <code class="docutils literal notranslate"><span class="pre">ExperimentSpec</span></code>.</p></li>
+<li><p><strong>A saved run</strong>: predictions, scores and metadata for every condition in a run folder.</p></li>
+<li><p><strong>A summary and a significance check</strong>: the engine’s summary against a reference forecast, then paired tests on the saved predictions.</p></li>
+</ul>
+<p><strong>Prerequisites</strong>: Notebooks 15, 19 and 20 (baselines, panel forecasting and significance tests).</p>
+<section id="a-benchmark-is-a-protocol">
+<span id="1-a-benchmark-is-a-protocol"></span><h2>1. A benchmark is a protocol<a class="headerlink" href="#a-benchmark-is-a-protocol" title="Link to this heading">#</a></h2>
+<p>A comparison of forecasters is fair only when every one meets the same data, folds, input windows, scaling and scores. Written by hand for each study, that loop drifts. A fold boundary moves, a scaler sees the test months, or one model loses a metric.</p>
+<p>The engine turns the protocol into a declaration and runs it the same way for every condition:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Declares</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DatasetSpec</span></code></p></td>
+<td><p>the file, target, frequency, series identifier and features of a dataset</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Condition</span></code></p></td>
+<td><p>one forecaster to compare: its model class and the settings that differ</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ExperimentSpec</span></code></p></td>
+<td><p>the conditions, the datasets, the folds and the reference forecast</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PipelineConfig</span></code></p></td>
+<td><p>how every forecaster sees the data: input window, horizon, scaling, output folder</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A run writes one folder with the predictions and scores of each condition, a summary across folds, and the metadata needed to repeat it.</p>
+</section>
+<section id="setup">
+<span id="2-setup"></span><h2>2. Setup<a class="headerlink" href="#setup" title="Link to this heading">#</a></h2>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">great_tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">GT</span><span class="p">,</span> <span class="n">md</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">clear_output</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lets_plot</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">LetsPlot</span><span class="p">,</span>
+    <span class="n">aes</span><span class="p">,</span>
+    <span class="n">coord_flip</span><span class="p">,</span>
+    <span class="n">geom_bar</span><span class="p">,</span>
+    <span class="n">geom_hline</span><span class="p">,</span>
+    <span class="n">geom_text</span><span class="p">,</span>
+    <span class="n">ggplot</span><span class="p">,</span>
+    <span class="n">ggsize</span><span class="p">,</span>
+    <span class="n">labs</span><span class="p">,</span>
+    <span class="n">scale_fill_identity</span><span class="p">,</span>
+    <span class="n">scale_x_discrete</span><span class="p">,</span>
+    <span class="n">scale_y_continuous</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">panel_point_scores</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.metrics.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">model_confidence_set</span><span class="p">,</span> <span class="n">pairwise_dm_table</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.plot</span><span class="w"> </span><span class="kn">import</span> <span class="n">TWIGA_PALETTE</span><span class="p">,</span> <span class="n">twiga_theme</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.plot._constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">CAPTION_DEFAULT</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.plot.gt</span><span class="w"> </span><span class="kn">import</span> <span class="n">twiga_gt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure</span><span class="p">,</span> <span class="n">get_logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.experiment</span><span class="w"> </span><span class="kn">import</span> <span class="n">Condition</span><span class="p">,</span> <span class="n">ExperimentEngine</span><span class="p">,</span> <span class="n">ExperimentSpec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.baseline.naive_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">NAIVEConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.baseline.seasonal_naive_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">SEASONALNAIVEConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.ml.lightgbm_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LIGHTGBMConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.utils.data_loading</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetSpec</span><span class="p">,</span> <span class="n">register_dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.utils.run_forecast</span><span class="w"> </span><span class="kn">import</span> <span class="n">PipelineConfig</span>
+
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
+<span class="n">LetsPlot</span><span class="o">.</span><span class="n">setup_html</span><span class="p">()</span>
+<span class="n">configure</span><span class="p">()</span>
+<span class="n">log</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"tutorials"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html">
+        <div id="lbVf2Z"></div>
+        <script type="text/javascript" data-lets-plot-script="library">
+            if(!window.letsPlotCallQueue) {
+                window.letsPlotCallQueue = [];
+            };
+            window.letsPlotCall = function(f) {
+                window.letsPlotCallQueue.push(f);
+            };
+            (function() {
+                var script = document.createElement("script");
+                script.type = "text/javascript";
+                script.src = "https://cdn.jsdelivr.net/gh/JetBrains/lets-plot@v4.11.0/js-package/distr/lets-plot.min.js";
+                script.onload = function() {
+                    window.letsPlotCall = function(f) {f();};
+                    window.letsPlotCallQueue.forEach(function(f) {f();});
+                    window.letsPlotCallQueue = [];
+                    
+                };
+                script.onerror = function(event) {
+                    window.letsPlotCall = function(f) {};    // noop
+                    window.letsPlotCallQueue = [];
+                    var div = document.createElement("div");
+                    div.style.color = 'darkred';
+                    div.textContent = 'Error loading Lets-Plot JS';
+                    document.getElementById("lbVf2Z").appendChild(div);
+                };
+                var e = document.getElementById("lbVf2Z");
+                e.appendChild(script);
+            })()
+        </script>
+        </div></div>
+</div>
+</section>
+<section id="register-the-data">
+<span id="3-register-the-data"></span><h2>3. Register the data<a class="headerlink" href="#register-the-data" title="Link to this heading">#</a></h2>
+<p>The engine reads each dataset from a folder by name. The 500-item monthly M5 sample of tutorial 19 is copied into a temporary working folder. <code class="docutils literal notranslate"><span class="pre">register_dataset</span></code> records how to read it: the target, the monthly frequency, the item identifier, the static item attributes and the calendar features.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"twiga-engine-"</span><span class="p">))</span>
+<span class="n">panel</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="s2">"../data/M5-monthly-500.parquet"</span><span class="p">)</span>
+<span class="n">panel</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"m5.parquet"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">register_dataset</span><span class="p">(</span>
+    <span class="s2">"M5-500"</span><span class="p">,</span>
+    <span class="n">DatasetSpec</span><span class="p">(</span>
+        <span class="n">file</span><span class="o">=</span><span class="s2">"m5.parquet"</span><span class="p">,</span>
+        <span class="n">target</span><span class="o">=</span><span class="s2">"sales"</span><span class="p">,</span>
+        <span class="n">period</span><span class="o">=</span><span class="s2">"1MS"</span><span class="p">,</span>
+        <span class="n">id_column</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span>
+        <span class="n">static</span><span class="o">=</span><span class="p">[</span><span class="s2">"dept_id"</span><span class="p">,</span> <span class="s2">"cat_id"</span><span class="p">,</span> <span class="s2">"store_id"</span><span class="p">,</span> <span class="s2">"state_id"</span><span class="p">],</span>
+        <span class="n">calendar</span><span class="o">=</span><span class="p">[</span><span class="s2">"month_sin"</span><span class="p">,</span> <span class="s2">"month_cos"</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"</span><span class="si">%d</span><span class="s2"> items, </span><span class="si">%d</span><span class="s2"> months, working folder </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">panel</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">(),</span> <span class="n">panel</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">(),</span> <span class="n">root</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-12-05 13:03:16 | INFO     | twiga.tutorials | 500 items, 63 months, working folder /var/folders/9r/96hwrff92bs4m5wxbmv4h6000000gn/T/twiga-engine-07s4nl7y
+</pre></div>
+</div>
+</div>
+</div>
+<p>Items launched late have less history than the 24-month input window plus the six-month horizon. The pipeline skips them in the folds where they are too short, so 420 of the 500 items are forecast in at least one fold.</p>
+</section>
+<section id="declare-the-experiment">
+<span id="4-declare-the-experiment"></span><h2>4. Declare the experiment<a class="headerlink" href="#declare-the-experiment" title="Link to this heading">#</a></h2>
+<p>Four conditions in one group, each a <code class="docutils literal notranslate"><span class="pre">Condition</span></code> with the settings that set it apart:</p>
+<ul class="simple">
+<li><p><strong>naive</strong>: the last observed month, repeated over the horizon. It is the reference every other condition is measured against.</p></li>
+<li><p><strong>seasonal</strong>: the same month one year earlier.</p></li>
+<li><p><strong>lightgbm</strong>: a global LightGBM model across all items, with the squared-error objective.</p></li>
+<li><p><strong>tweedie</strong>: the same model with the Tweedie objective. With a power between 1 and 2, the Tweedie distribution is a compound Poisson-gamma law: it has mass at zero and a long right tail, as monthly item sales do.</p></li>
+</ul>
+<p>The folds are three expanding windows, each forecasting the next six months, six months apart. Tuning is off, so every condition runs with the settings shown.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">spec</span> <span class="o">=</span> <span class="n">ExperimentSpec</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"M5 monthly benchmark"</span><span class="p">,</span>
+    <span class="n">output_prefix</span><span class="o">=</span><span class="s2">"m5"</span><span class="p">,</span>
+    <span class="n">condition_cls</span><span class="o">=</span><span class="n">LIGHTGBMConfig</span><span class="p">,</span>
+    <span class="n">backbone_cls</span><span class="o">=</span><span class="n">LIGHTGBMConfig</span><span class="p">,</span>
+    <span class="n">conditions</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">Condition</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"naive"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"benchmark"</span><span class="p">,</span> <span class="n">model_cls</span><span class="o">=</span><span class="n">NAIVEConfig</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"strategy"</span><span class="p">:</span> <span class="s2">"window_last"</span><span class="p">}),</span>
+        <span class="n">Condition</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"seasonal"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"benchmark"</span><span class="p">,</span> <span class="n">model_cls</span><span class="o">=</span><span class="n">SEASONALNAIVEConfig</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"period"</span><span class="p">:</span> <span class="mi">12</span><span class="p">}),</span>
+        <span class="n">Condition</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"lightgbm"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"benchmark"</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"n_estimators"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span> <span class="s2">"learning_rate"</span><span class="p">:</span> <span class="mf">0.05</span><span class="p">}),</span>
+        <span class="n">Condition</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">"tweedie"</span><span class="p">,</span>
+            <span class="n">group</span><span class="o">=</span><span class="s2">"benchmark"</span><span class="p">,</span>
+            <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"n_estimators"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span> <span class="s2">"learning_rate"</span><span class="p">:</span> <span class="mf">0.05</span><span class="p">,</span> <span class="s2">"objective"</span><span class="p">:</span> <span class="s2">"tweedie"</span><span class="p">},</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">datasets</span><span class="o">=</span><span class="p">{</span><span class="s2">"m5"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"dataset_name"</span><span class="p">:</span> <span class="s2">"M5-500"</span><span class="p">}},</span>
+    <span class="n">reference_conditions</span><span class="o">=</span><span class="p">{</span><span class="s2">"benchmark"</span><span class="p">:</span> <span class="s2">"naive"</span><span class="p">},</span>
+    <span class="n">cv_split_freq</span><span class="o">=</span><span class="s2">"months"</span><span class="p">,</span>
+    <span class="n">cv_folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">cv_test_size</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span>
+    <span class="n">cv_stride</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span>
+    <span class="n">cv_val_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n">hpo_enabled</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">panel_weight_window</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span>
+    <span class="n">plot_figures</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">save_condition_plots</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">plot_split_scheme</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">PipelineConfig</span></code> holds what every condition shares: a 24-month input window and a six-month horizon. Each window is scaled by its own level (<code class="docutils literal notranslate"><span class="pre">target_scaling=&quot;local&quot;</span></code>), with a floor of 5 units so that a nearly empty item is not inflated. <code class="docutils literal notranslate"><span class="pre">panel_weight_window=12</span></code> weights each item by its sales over the last 12 months before the origin, as in the M5 competition.</p>
+</section>
+<section id="run">
+<span id="5-run"></span><h2>5. Run<a class="headerlink" href="#run" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">engine.run</span></code> fits and scores every condition on every fold.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">config</span> <span class="o">=</span> <span class="n">PipelineConfig</span><span class="p">(</span>
+    <span class="n">dataset_name</span><span class="o">=</span><span class="s2">"M5-500"</span><span class="p">,</span>
+    <span class="n">data_path</span><span class="o">=</span><span class="n">root</span><span class="p">,</span>
+    <span class="n">output_dir</span><span class="o">=</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"runs"</span><span class="p">,</span>
+    <span class="n">input_window_size</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span>
+    <span class="n">forecast_horizon</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span>
+    <span class="n">period</span><span class="o">=</span><span class="s2">"1MS"</span><span class="p">,</span>
+    <span class="n">target_scaler</span><span class="o">=</span><span class="s2">"passthrough"</span><span class="p">,</span>
+    <span class="n">target_scaling</span><span class="o">=</span><span class="s2">"local"</span><span class="p">,</span>
+    <span class="n">local_scale_floor</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
+    <span class="n">use_latex</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">log_level</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">ExperimentEngine</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+<span class="n">clear_output</span><span class="p">()</span>
+
+<span class="n">run</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">last_run_root</span>
+<span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">run</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>conditions/m5/benchmark/lightgbm/metrics.parquet
+conditions/m5/benchmark/lightgbm/predictions.parquet
+conditions/m5/benchmark/naive/metrics.parquet
+conditions/m5/benchmark/naive/predictions.parquet
+conditions/m5/benchmark/seasonal/metrics.parquet
+conditions/m5/benchmark/seasonal/predictions.parquet
+conditions/m5/benchmark/tweedie/metrics.parquet
+conditions/m5/benchmark/tweedie/predictions.parquet
+meta.json
+results/m5_full.csv
+results/m5_representative.csv
+results/m5_seasonal.csv
+results/m5_summary.csv
+run_status.json
+</pre></div>
+</div>
+</div>
+</div>
+<p>The run folder holds one <code class="docutils literal notranslate"><span class="pre">predictions.parquet</span></code> and one <code class="docutils literal notranslate"><span class="pre">metrics.parquet</span></code> per condition, the summary tables in <code class="docutils literal notranslate"><span class="pre">results/</span></code>, and <code class="docutils literal notranslate"><span class="pre">meta.json</span></code> with the run identifier, the git commit and the settings. A later study can reload the predictions instead of refitting the models.</p>
+</section>
+<section id="read-the-summary">
+<span id="6-read-the-summary"></span><h2>6. Read the summary<a class="headerlink" href="#read-the-summary" title="Link to this heading">#</a></h2>
+<p>The summary has one row per condition, averaged over the three folds. The scaled errors divide each item’s error by the in-sample error of a one-step naive forecast on its own history. MASE scales absolute errors and RMSSE squared errors, and WRMSSE weights the RMSSE of each item by its sales. <code class="docutils literal notranslate"><span class="pre">NBIAS</span></code> is the normalised bias, negative when the forecasts are too low on average.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">CHANGE</span> <span class="o">=</span> <span class="s2">"Δ WRMSSE vs ref (%, +ve=better)"</span>
+<span class="n">table</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span>
+    <span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"condition"</span><span class="p">)[[</span><span class="s2">"MASE"</span><span class="p">,</span> <span class="s2">"RMSSE"</span><span class="p">,</span> <span class="s2">"WRMSSE"</span><span class="p">,</span> <span class="s2">"NBIAS"</span><span class="p">,</span> <span class="n">CHANGE</span><span class="p">]]</span>
+    <span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="n">CHANGE</span><span class="p">:</span> <span class="s2">"WRMSSE gain over naive (%)"</span><span class="p">})</span>
+    <span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"WRMSSE"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">twiga_gt</span><span class="p">(</span>
+    <span class="n">GT</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s2">"Condition"</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">tab_header</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="n">md</span><span class="p">(</span><span class="s2">"**Benchmark summary**"</span><span class="p">),</span> <span class="n">subtitle</span><span class="o">=</span><span class="s2">"Mean over three folds; lower scaled error is better"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">tab_source_note</span><span class="p">(</span><span class="n">CAPTION_DEFAULT</span><span class="p">),</span>
+    <span class="n">n_rows</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">table</span><span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="dcdzqzytej" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#dcdzqzytej table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#dcdzqzytej thead, tbody, tfoot, tr, td, th { border-style: none !important; }
+ tr { background-color: transparent !important; }
+#dcdzqzytej p { margin: 0 !important; padding: 0 !important; }
+ #dcdzqzytej .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #2d3748 !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #107591 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #107591 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #dcdzqzytej .gt_title { color: #2d3748 !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #dcdzqzytej .gt_subtitle { color: #2d3748 !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #dcdzqzytej .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_col_heading { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #dcdzqzytej .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #dcdzqzytej .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #dcdzqzytej .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #dcdzqzytej .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #dcdzqzytej .gt_spanner_row { border-bottom-style: hidden !important; }
+ #dcdzqzytej .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #dcdzqzytej .gt_empty_group_heading { padding: 0.5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #dcdzqzytej .gt_from_md> :first-child { margin-top: 0 !important; }
+ #dcdzqzytej .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #dcdzqzytej .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #dcdzqzytej .gt_stub { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dcdzqzytej .gt_indent_1 { text-indent: 5px !important; }
+ #dcdzqzytej .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #dcdzqzytej .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #dcdzqzytej .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #dcdzqzytej .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #dcdzqzytej .gt_stub_row_group { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #dcdzqzytej .gt_row_group_first td { border-top-width: 2px !important; }
+ #dcdzqzytej .gt_row_group_first th { border-top-width: 2px !important; }
+ #dcdzqzytej .gt_striped { color: #2d3748 !important; background-color: #F4F4F4 !important; }
+ #dcdzqzytej .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #e8e8e8 !important; }
+ #dcdzqzytej .gt_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dcdzqzytej .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_grand_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dcdzqzytej .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #dcdzqzytej .gt_left { text-align: left !important; }
+ #dcdzqzytej .gt_center { text-align: center !important; }
+ #dcdzqzytej .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #dcdzqzytej .gt_font_normal { font-weight: normal !important; }
+ #dcdzqzytej .gt_font_bold { font-weight: bold !important; }
+ #dcdzqzytej .gt_font_italic { font-style: italic !important; }
+ #dcdzqzytej .gt_super { font-size: 65% !important; }
+ #dcdzqzytej .gt_footnotes { color: font-color(#FFFFFF) !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dcdzqzytej .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #dcdzqzytej .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #dcdzqzytej .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #dcdzqzytej .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="6" class="gt_heading gt_title gt_font_normal" style="color: #333333;font-weight: bold;"><strong>Benchmark summary</strong></td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="6" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" style="color: #718096;">Mean over three folds; lower scaled error is better</td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="Condition">Condition</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="MASE">MASE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="RMSSE">RMSSE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="WRMSSE">WRMSSE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="NBIAS">NBIAS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="WRMSSE-gain-over-naive-(%)">WRMSSE gain over naive (%)</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td class="gt_row gt_left">lightgbm</td>
+    <td class="gt_row gt_right">1.227</td>
+    <td class="gt_row gt_right">0.988</td>
+    <td class="gt_row gt_right">0.954</td>
+    <td class="gt_row gt_right">-0.071</td>
+    <td class="gt_row gt_right">7.31</td>
+  </tr>
+  <tr>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">tweedie</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">1.233</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">0.996</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">0.956</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">-0.029</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">7.18</td>
+  </tr>
+  <tr>
+    <td class="gt_row gt_left">naive</td>
+    <td class="gt_row gt_right">1.309</td>
+    <td class="gt_row gt_right">1.072</td>
+    <td class="gt_row gt_right">1.03</td>
+    <td class="gt_row gt_right">-0.034</td>
+    <td class="gt_row gt_right">-0.0</td>
+  </tr>
+  <tr>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">seasonal</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">1.551</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">1.273</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">1.284</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">0.017</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">-24.76</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="6" style="color: #718096;font-style: italic;"><span class="gt_from_md">Twiga Forecast</span></td></tr></tfoot>
+</table>
+
+</div>
+</div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gains</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s2">"Condition"</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_loc</span><span class="p">(</span><span class="s2">"naive"</span><span class="p">))</span>
+<span class="n">gains</span> <span class="o">=</span> <span class="n">gains</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span>
+    <span class="n">change</span><span class="o">=-</span><span class="n">gains</span><span class="p">[</span><span class="s2">"WRMSSE gain over naive (%)"</span><span class="p">],</span>
+    <span class="n">label</span><span class="o">=</span><span class="k">lambda</span> <span class="n">frame</span><span class="p">:</span> <span class="n">frame</span><span class="p">[</span><span class="s2">"change"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s2">+.1f</span><span class="si">}</span><span class="s2">%"</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\u2212</span><span class="s2">"</span><span class="p">)),</span>
+    <span class="n">fill</span><span class="o">=</span><span class="k">lambda</span> <span class="n">frame</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="s2">"change"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">TWIGA_PALETTE</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">TWIGA_PALETTE</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+    <span class="n">nudge</span><span class="o">=</span><span class="k">lambda</span> <span class="n">frame</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="s2">"change"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">order</span> <span class="o">=</span> <span class="n">gains</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"change"</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"Condition"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="p">(</span>
+    <span class="n">ggplot</span><span class="p">(</span><span class="n">gains</span><span class="p">,</span> <span class="n">aes</span><span class="p">(</span><span class="s2">"Condition"</span><span class="p">,</span> <span class="s2">"change"</span><span class="p">))</span>
+    <span class="o">+</span> <span class="n">geom_bar</span><span class="p">(</span><span class="n">aes</span><span class="p">(</span><span class="n">fill</span><span class="o">=</span><span class="s2">"fill"</span><span class="p">),</span> <span class="n">stat</span><span class="o">=</span><span class="s2">"identity"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+    <span class="o">+</span> <span class="n">geom_hline</span><span class="p">(</span><span class="n">yintercept</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#263238"</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mf">0.6</span><span class="p">)</span>
+    <span class="o">+</span> <span class="n">geom_text</span><span class="p">(</span><span class="n">aes</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="n">gains</span><span class="p">[</span><span class="s2">"change"</span><span class="p">]</span> <span class="o">+</span> <span class="n">gains</span><span class="p">[</span><span class="s2">"nudge"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">"label"</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+    <span class="o">+</span> <span class="n">scale_fill_identity</span><span class="p">()</span>
+    <span class="o">+</span> <span class="n">scale_x_discrete</span><span class="p">(</span><span class="n">limits</span><span class="o">=</span><span class="n">order</span><span class="p">)</span>  <span class="c1"># lowest error at the top after the flip</span>
+    <span class="o">+</span> <span class="n">scale_y_continuous</span><span class="p">(</span><span class="n">limits</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">15</span><span class="p">,</span> <span class="mi">32</span><span class="p">])</span>
+    <span class="o">+</span> <span class="n">coord_flip</span><span class="p">()</span>
+    <span class="o">+</span> <span class="n">labs</span><span class="p">(</span>
+        <span class="n">title</span><span class="o">=</span><span class="s2">"Change in WRMSSE against the naive forecast"</span><span class="p">,</span>
+        <span class="n">subtitle</span><span class="o">=</span><span class="s2">"Blue: lower error than the naive forecast; vermilion: higher"</span><span class="p">,</span>
+        <span class="n">x</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
+        <span class="n">y</span><span class="o">=</span><span class="s2">"Change in WRMSSE (%)"</span><span class="p">,</span>
+        <span class="n">caption</span><span class="o">=</span><span class="n">CAPTION_DEFAULT</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="o">+</span> <span class="n">twiga_theme</span><span class="p">()</span>
+    <span class="o">+</span> <span class="n">ggsize</span><span class="p">(</span><span class="mi">560</span><span class="p">,</span> <span class="mi">240</span><span class="p">)</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html">   <div id="c84mw1" ></div>
+   <script type="text/javascript" data-lets-plot-script="plot">
+   
+   (function() {
+   // ----------
+   
+   const forceImmediateRender = false;
+   const responsive = false;
+   
+   let sizing = {
+       width_mode: "MIN",
+       height_mode: "SCALED",
+       width: null, 
+       height: null 
+   };
+   
+   const preferredWidth = document.body.dataset.letsPlotPreferredWidth;
+   if (preferredWidth !== undefined) {
+       sizing = {
+           width_mode: 'FIXED',
+           height_mode: 'SCALED',
+           width: parseFloat(preferredWidth)
+       };
+   }
+   
+   const containerDiv = document.getElementById("c84mw1");
+   let fig = null;
+   
+   function renderPlot() {
+       if (fig === null) {
+           const plotSpec = {
+"data":{
+"Condition":["lightgbm","tweedie","seasonal"],
+"change":[-7.31,-7.18,24.76],
+"label":["−7.3%","−7.2%","+24.8%"],
+"fill":["#0072B2","#0072B2","#D55E00"]
+},
+"mapping":{
+"x":"Condition",
+"y":"change"
+},
+"data_meta":{
+"series_annotations":[{
+"type":"str",
+"column":"Condition"
+},{
+"type":"float",
+"column":"MASE"
+},{
+"type":"float",
+"column":"RMSSE"
+},{
+"type":"float",
+"column":"WRMSSE"
+},{
+"type":"float",
+"column":"NBIAS"
+},{
+"type":"float",
+"column":"WRMSSE gain over naive (%)"
+},{
+"type":"float",
+"column":"change"
+},{
+"type":"str",
+"column":"label"
+},{
+"type":"str",
+"column":"fill"
+},{
+"type":"float",
+"column":"nudge"
+}]
+},
+"coord":{
+"name":"flip",
+"flip":true
+},
+"ggtitle":{
+"text":"Change in WRMSSE against the naive forecast",
+"subtitle":"Blue: lower error than the naive forecast; vermilion: higher"
+},
+"caption":{
+"text":"Twiga Forecast"
+},
+"guides":{
+"x":{
+"title":""
+},
+"y":{
+"title":"Change in WRMSSE (%)"
+}
+},
+"theme":{
+"text":{
+"color":"#2d2d2d",
+"family":"Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+"size":10.0,
+"blank":false
+},
+"axis_title_x":{
+"face":"bold",
+"size":11.0,
+"margin":[10.0,0.0,0.0,0.0],
+"blank":false
+},
+"axis_title_y":{
+"face":"bold",
+"size":11.0,
+"margin":[0.0,10.0,0.0,0.0],
+"blank":false
+},
+"axis_text_x":{
+"color":"#666666",
+"angle":0.0,
+"hjust":0.5,
+"margin":[8.0,0.0,0.0,0.0],
+"blank":false
+},
+"axis_text_y":{
+"color":"#666666",
+"margin":[0.0,0.0,0.0,8.0],
+"blank":false
+},
+"axis_ticks":{
+"color":"#bbbbbb",
+"size":0.6000000000000001,
+"blank":false
+},
+"axis_line":{
+"color":"#bbbbbb",
+"size":0.8,
+"blank":false
+},
+"legend_background":{
+"blank":true
+},
+"legend_text":{
+"size":10.0,
+"blank":false
+},
+"legend_title":{
+"face":"bold",
+"size":11.0,
+"blank":false
+},
+"legend_position":"top",
+"legend_spacing":10.0,
+"legend_key":{
+"blank":true
+},
+"panel_background":{
+"fill":"#ffffff",
+"color":"#ffffff",
+"blank":false
+},
+"panel_border":{
+"blank":true
+},
+"panel_grid_minor":{
+"blank":true
+},
+"panel_grid_major_x":{
+"blank":true
+},
+"panel_grid_major_y":{
+"blank":true
+},
+"plot_background":{
+"fill":"#ffffff",
+"color":"#ffffff",
+"blank":false
+},
+"plot_title":{
+"color":"#333333",
+"face":"bold",
+"size":15.0,
+"hjust":0.0,
+"margin":[0.0,0.0,6.0,0.0],
+"blank":false
+},
+"plot_subtitle":{
+"color":"#6b6b6b",
+"size":12.0,
+"hjust":0.0,
+"margin":[0.0,0.0,18.0,0.0],
+"blank":false
+},
+"plot_caption":{
+"color":"#999999",
+"face":"italic",
+"size":8.0,
+"hjust":1.0,
+"margin":[12.0,0.0,0.0,0.0],
+"blank":false
+},
+"plot_margin":[16.0,16.0,10.0,10.0],
+"strip_background":{
+"blank":true
+},
+"strip_text":{
+"face":"bold",
+"size":10.0,
+"hjust":0.0,
+"blank":false
+}
+},
+"ggsize":{
+"width":560.0,
+"height":240.0
+},
+"kind":"plot",
+"scales":[{
+"aesthetic":"fill",
+"guide":"none",
+"scale_mapper_kind":"identity"
+},{
+"aesthetic":"x",
+"limits":["seasonal","tweedie","lightgbm"],
+"discrete":true,
+"reverse":false
+},{
+"aesthetic":"y",
+"limits":[-15.0,32.0]
+}],
+"layers":[{
+"geom":"bar",
+"stat":"identity",
+"mapping":{
+"fill":"fill"
+},
+"data_meta":{
+},
+"width":0.5,
+"data":{
+}
+},{
+"geom":"hline",
+"mapping":{
+},
+"data_meta":{
+},
+"yintercept":0.0,
+"color":"#263238",
+"size":0.6,
+"data":{
+}
+},{
+"geom":"text",
+"mapping":{
+"y":"y",
+"label":"label"
+},
+"data_meta":{
+},
+"size":5.0,
+"data":{
+"y":[-10.309999999999999,-10.18,27.76]
+}
+}],
+"metainfo_list":[],
+"spec_id":"1"
+};
+           window.letsPlotCall(function() { fig = LetsPlot.buildPlotFromProcessedSpecs(plotSpec, containerDiv, sizing); });
+       } else {
+           fig.updateView({});
+       }
+   }
+   
+   const renderImmediately = 
+       forceImmediateRender || (
+           sizing.width_mode === 'FIXED' && 
+           (sizing.height_mode === 'FIXED' || sizing.height_mode === 'SCALED')
+       );
+   
+   if (renderImmediately) {
+       renderPlot();
+   }
+   
+   if (!renderImmediately || responsive) {
+       // Set up observer for initial sizing or continuous monitoring
+       var observer = new ResizeObserver(function(entries) {
+           for (let entry of entries) {
+               if (entry.contentBoxSize && 
+                   entry.contentBoxSize[0].inlineSize > 0) {
+                   if (!responsive && observer) {
+                       observer.disconnect();
+                       observer = null;
+                   }
+                   renderPlot();
+                   if (!responsive) {
+                       break;
+                   }
+               }
+           }
+       });
+       
+       observer.observe(containerDiv);
+   }
+   
+   // ----------
+   })();
+   
+   </script></div></div>
+</div>
+<p><strong>Reading the summary.</strong> Both LightGBM conditions lower the WRMSSE by about 7 % against the naive forecast (0.954 and 0.956 against 1.030). The seasonal naive forecast raises it by 25 %: for these items, last year’s month is a worse guess than last month. Every MASE is above 1 because the scale is a one-step error, while these forecasts reach six months ahead.</p>
+<p>The squared-error objective forecasts too low on average (NBIAS −0.071), while the Tweedie objective is closer to unbiased (−0.029).</p>
+<p>The two LightGBM conditions differ by 0.002 in WRMSSE. The summary alone cannot say whether that difference, or any other, is larger than the noise of 420 items and three folds.</p>
+</section>
+<section id="are-the-differences-real">
+<span id="7-are-the-differences-real"></span><h2>7. Are the differences real?<a class="headerlink" href="#are-the-differences-real" title="Link to this heading">#</a></h2>
+<p>The saved predictions give a paired comparison: every condition forecast the same items on the same folds. <code class="docutils literal notranslate"><span class="pre">panel_point_scores</span></code> scores each item and fold. The loss of an item is its squared RMSSE (the mean squared scaled error) averaged over the folds, so each item counts once.</p>
+<p>Two tests from tutorial 20 read these losses:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pairwise_dm_table</span></code> runs the Diebold-Mariano test on every pair of conditions, with the Benjamini-Hochberg correction across the six pairs. The items have no time order, so the horizon argument is 1 and the test is a paired comparison across items.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">model_confidence_set</span></code> keeps the conditions that cannot be told apart from the best at 90 % confidence, with an ordinary bootstrap over items (block size 1).</p></li>
+</ul>
+<p>Only items with forecasts in all three folds enter, so every condition is compared on the same items.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
+    <span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"conditions/m5/*/*/predictions.parquet"</span><span class="p">))],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+<span class="k">if</span> <span class="n">predictions</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">tz</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">predictions</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span> <span class="o">=</span> <span class="n">predictions</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span>
+        <span class="kc">None</span>
+    <span class="p">)</span>  <span class="c1"># predictions carry UTC; the panel does not</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">panel_point_scores</span><span class="p">(</span><span class="n">predictions</span><span class="p">,</span> <span class="n">panel</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="s2">"sales"</span><span class="p">,</span> <span class="n">group_columns</span><span class="o">=</span><span class="p">(</span><span class="s2">"condition"</span><span class="p">,),</span> <span class="n">weight_window</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">squared</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">msse</span><span class="o">=</span><span class="n">scores</span><span class="p">[</span><span class="s2">"rmsse"</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">pivot_table</span><span class="p">(</span>
+    <span class="n">index</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"condition"</span><span class="p">,</span> <span class="s2">"Folds"</span><span class="p">],</span> <span class="n">values</span><span class="o">=</span><span class="s2">"msse"</span>
+<span class="p">)</span>
+<span class="n">complete</span> <span class="o">=</span> <span class="n">squared</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+<span class="n">NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"naive"</span><span class="p">,</span> <span class="s2">"seasonal"</span><span class="p">,</span> <span class="s2">"lightgbm"</span><span class="p">,</span> <span class="s2">"tweedie"</span><span class="p">]</span>
+<span class="n">losses</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">complete</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">NAMES</span><span class="p">}</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">complete</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">squared</span><span class="p">)</span><span class="si">}</span><span class="s2"> items have forecasts in every fold"</span><span class="p">)</span>  <span class="c1"># the run set logging to WARNING</span>
+
+<span class="n">pairs</span> <span class="o">=</span> <span class="n">pairwise_dm_table</span><span class="p">(</span><span class="n">losses</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">twiga_gt</span><span class="p">(</span>
+    <span class="n">GT</span><span class="p">(</span><span class="n">pairs</span><span class="p">[[</span><span class="s2">"condition_a"</span><span class="p">,</span> <span class="s2">"condition_b"</span><span class="p">,</span> <span class="s2">"winner"</span><span class="p">,</span> <span class="s2">"p_adjusted"</span><span class="p">,</span> <span class="s2">"significant"</span><span class="p">]]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">tab_header</span><span class="p">(</span>
+        <span class="n">title</span><span class="o">=</span><span class="n">md</span><span class="p">(</span><span class="s2">"**Paired Diebold-Mariano tests**"</span><span class="p">),</span>
+        <span class="n">subtitle</span><span class="o">=</span><span class="s2">"Mean squared scaled error per item; BH-adjusted p-values"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="o">.</span><span class="n">tab_source_note</span><span class="p">(</span><span class="n">CAPTION_DEFAULT</span><span class="p">),</span>
+    <span class="n">n_rows</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">pairs</span><span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>365 of 420 items have forecasts in every fold
+</pre></div>
+</div>
+<div class="output text_html"><div id="kggxaqnzvx" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#kggxaqnzvx table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#kggxaqnzvx thead, tbody, tfoot, tr, td, th { border-style: none !important; }
+ tr { background-color: transparent !important; }
+#kggxaqnzvx p { margin: 0 !important; padding: 0 !important; }
+ #kggxaqnzvx .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #2d3748 !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #107591 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #107591 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #kggxaqnzvx .gt_title { color: #2d3748 !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #kggxaqnzvx .gt_subtitle { color: #2d3748 !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #kggxaqnzvx .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_col_heading { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #kggxaqnzvx .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #107591 !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #kggxaqnzvx .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #kggxaqnzvx .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #kggxaqnzvx .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #069fac !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #kggxaqnzvx .gt_spanner_row { border-bottom-style: hidden !important; }
+ #kggxaqnzvx .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #kggxaqnzvx .gt_empty_group_heading { padding: 0.5px !important; color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #kggxaqnzvx .gt_from_md> :first-child { margin-top: 0 !important; }
+ #kggxaqnzvx .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #kggxaqnzvx .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #kggxaqnzvx .gt_stub { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #kggxaqnzvx .gt_indent_1 { text-indent: 5px !important; }
+ #kggxaqnzvx .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #kggxaqnzvx .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #kggxaqnzvx .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #kggxaqnzvx .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #kggxaqnzvx .gt_stub_row_group { color: #2d3748 !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #kggxaqnzvx .gt_row_group_first td { border-top-width: 2px !important; }
+ #kggxaqnzvx .gt_row_group_first th { border-top-width: 2px !important; }
+ #kggxaqnzvx .gt_striped { color: #2d3748 !important; background-color: #F4F4F4 !important; }
+ #kggxaqnzvx .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #e8e8e8 !important; }
+ #kggxaqnzvx .gt_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #kggxaqnzvx .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_grand_summary_row { color: #2d3748 !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #kggxaqnzvx .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #kggxaqnzvx .gt_left { text-align: left !important; }
+ #kggxaqnzvx .gt_center { text-align: center !important; }
+ #kggxaqnzvx .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #kggxaqnzvx .gt_font_normal { font-weight: normal !important; }
+ #kggxaqnzvx .gt_font_bold { font-weight: bold !important; }
+ #kggxaqnzvx .gt_font_italic { font-style: italic !important; }
+ #kggxaqnzvx .gt_super { font-size: 65% !important; }
+ #kggxaqnzvx .gt_footnotes { color: font-color(#FFFFFF) !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #kggxaqnzvx .gt_sourcenotes { color: #2d3748 !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #kggxaqnzvx .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #kggxaqnzvx .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #kggxaqnzvx .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_title gt_font_normal" style="color: #333333;font-weight: bold;"><strong>Paired Diebold-Mariano tests</strong></td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" style="color: #718096;">Mean squared scaled error per item; BH-adjusted p-values</td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="condition_a">condition_a</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="condition_b">condition_b</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="winner">winner</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="p_adjusted">p_adjusted</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="significant">significant</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td class="gt_row gt_left">seasonal</td>
+    <td class="gt_row gt_left">tweedie</td>
+    <td class="gt_row gt_left">tweedie</td>
+    <td class="gt_row gt_right">0.0</td>
+    <td class="gt_row gt_center">True</td>
+  </tr>
+  <tr>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">seasonal</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">lightgbm</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">lightgbm</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">0.0</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_center">True</td>
+  </tr>
+  <tr>
+    <td class="gt_row gt_left">naive</td>
+    <td class="gt_row gt_left">seasonal</td>
+    <td class="gt_row gt_left">naive</td>
+    <td class="gt_row gt_right">0.0</td>
+    <td class="gt_row gt_center">True</td>
+  </tr>
+  <tr>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">naive</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">lightgbm</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">lightgbm</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">0.0</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_center">True</td>
+  </tr>
+  <tr>
+    <td class="gt_row gt_left">lightgbm</td>
+    <td class="gt_row gt_left">tweedie</td>
+    <td class="gt_row gt_left">lightgbm</td>
+    <td class="gt_row gt_right">0.0017</td>
+    <td class="gt_row gt_center">True</td>
+  </tr>
+  <tr>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">naive</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">tweedie</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_left">tweedie</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_right">0.019</td>
+    <td style="background-color: #f7fbfc;" class="gt_row gt_center">True</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="5" style="color: #718096;font-style: italic;"><span class="gt_from_md">Twiga Forecast</span></td></tr></tfoot>
+</table>
+
+</div>
+</div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">confidence</span> <span class="o">=</span> <span class="n">model_confidence_set</span><span class="p">(</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">losses</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">NAMES</span><span class="p">]),</span> <span class="n">names</span><span class="o">=</span><span class="n">NAMES</span><span class="p">,</span> <span class="n">block_size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span>
+<span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"Mean squared scaled error"</span><span class="p">:</span> <span class="p">[</span><span class="n">losses</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">NAMES</span><span class="p">]},</span> <span class="n">index</span><span class="o">=</span><span class="n">NAMES</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span>
+    <span class="o">**</span><span class="p">{</span><span class="s2">"In the 90</span><span class="si">% c</span><span class="s2">onfidence set"</span><span class="p">:</span> <span class="p">[</span><span class="n">name</span> <span class="ow">in</span> <span class="n">confidence</span><span class="o">.</span><span class="n">included</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">NAMES</span><span class="p">]}</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Mean squared scaled error</th>
+      <th>In the 90% confidence set</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>naive</th>
+      <td>1.850</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>seasonal</th>
+      <td>2.462</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>lightgbm</th>
+      <td>1.604</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>tweedie</th>
+      <td>1.686</td>
+      <td>False</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><strong>Reading the tests.</strong> All six pairs differ after the correction. The confidence set keeps LightGBM with the squared-error objective alone: on the typical item its mean squared scaled error is 1.604, against 1.686 for the Tweedie objective.</p>
+<p>Two cautions bound this result:</p>
+<ul class="simple">
+<li><p><strong>The test is unweighted.</strong> It asks about the typical item, while WRMSSE weights items by their sales. The Tweedie objective may serve the large sellers about as well, which is why the two tie on WRMSSE.</p></li>
+<li><p><strong>Items are not independent.</strong> Items in one store share its shocks, such as a closure or a local promotion. The tests treat 365 items as 365 independent pairs, so their p-values are optimistic. A test over stores, or over more folds, would be more conservative.</p></li>
+</ul>
+<p>A benchmark result therefore needs both views: the weighted summary for the business total and the paired tests for whether a difference is larger than its noise.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>  <span class="c1"># the working folder and the run are temporary in this tutorial</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="summary">
+<span id="8-summary"></span><h2>8. Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Twiga API</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Describe a dataset once</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DatasetSpec</span></code>, <code class="docutils literal notranslate"><span class="pre">register_dataset</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Declare the conditions, folds and reference</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Condition</span></code>, <code class="docutils literal notranslate"><span class="pre">ExperimentSpec</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Share the data settings</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PipelineConfig</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Run and save every condition</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ExperimentEngine.run</span></code>, <code class="docutils literal notranslate"><span class="pre">engine.last_run_root</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Score the saved predictions per item</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel_point_scores</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Test the differences</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pairwise_dm_table</span></code>, <code class="docutils literal notranslate"><span class="pre">model_confidence_set</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Where to go next</strong></p>
+<ul class="simple">
+<li><p>Turn tuning on with <code class="docutils literal notranslate"><span class="pre">hpo_enabled=True</span></code> to tune a backbone once and share its parameters across conditions (tutorial 11).</p></li>
+<li><p>Add a quantile condition and read its calibration from the saved predictions (tutorials 08 and 20).</p></li>
+<li><p>Keep the run folder: pass a lasting <code class="docutils literal notranslate"><span class="pre">output_dir</span></code>, and use <code class="docutils literal notranslate"><span class="pre">discover_runs</span></code> and <code class="docutils literal notranslate"><span class="pre">load_group_csv</span></code> to compare runs later.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ruff: noqa: E501</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathway</span><span class="w"> </span><span class="kn">import</span> <span class="n">learning_path</span>
+
+<span class="n">steps</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"num"</span><span class="p">:</span> <span class="s2">"15"</span><span class="p">,</span>
+        <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Baseline Benchmarking"</span><span class="p">,</span>
+        <span class="s2">"desc"</span><span class="p">:</span> <span class="s2">"Naive, seasonal naive, ETS, Theta and ARIMA"</span><span class="p">,</span>
+        <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"baseline"</span><span class="p">,</span> <span class="s2">"statistical"</span><span class="p">],</span>
+        <span class="s2">"active"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"num"</span><span class="p">:</span> <span class="s2">"19"</span><span class="p">,</span>
+        <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Panel Forecasting"</span><span class="p">,</span>
+        <span class="s2">"desc"</span><span class="p">:</span> <span class="s2">"Many products, one global model"</span><span class="p">,</span>
+        <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"panel"</span><span class="p">,</span> <span class="s2">"M5"</span><span class="p">,</span> <span class="s2">"WRMSSE"</span><span class="p">],</span>
+        <span class="s2">"active"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"num"</span><span class="p">:</span> <span class="s2">"20"</span><span class="p">,</span>
+        <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Probabilistic Evaluation"</span><span class="p">,</span>
+        <span class="s2">"desc"</span><span class="p">:</span> <span class="s2">"PIT, coverage tests, twCRPS, DM and model confidence set"</span><span class="p">,</span>
+        <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"calibration"</span><span class="p">,</span> <span class="s2">"significance"</span><span class="p">,</span> <span class="s2">"twCRPS"</span><span class="p">],</span>
+        <span class="s2">"active"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"num"</span><span class="p">:</span> <span class="s2">"24"</span><span class="p">,</span>
+        <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Experiment Engine"</span><span class="p">,</span>
+        <span class="s2">"desc"</span><span class="p">:</span> <span class="s2">"Declarative benchmarks: conditions, folds, summaries and significance"</span><span class="p">,</span>
+        <span class="s2">"tags"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"experiment"</span><span class="p">,</span> <span class="s2">"benchmark"</span><span class="p">],</span>
+        <span class="s2">"active"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+<span class="n">learning_path</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="s2">"Benchmarking Track"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div style="font-family:Inter,'Segoe UI',sans-serif;max-width:640px;margin:8px 0;"><div style="background:linear-gradient(135deg,#107591 0%,#069fac 100%);border-radius:12px 12px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span style="color:#ffffff;font-size:14px;font-weight:700;">Twiga Learning Path  -  Benchmarking Track</span></div><div style="border:2px solid #e8f5f8;border-top:none;border-radius:0 0 12px 12px;padding:20px 20px 16px;background:#f9fdfe;display:flex;flex-direction:column;"><div style="background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);"><div style="min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;">15</div><div style="flex:1;"><div style="font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;">Baseline Benchmarking</div><div style="font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;">Naive, seasonal naive, ETS, Theta and ARIMA</div><div><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">baseline</span><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">statistical</span></div></div></div><div style="display:flex;justify-content:center;height:32px;"><svg width="24" height="32" viewBox="0 0 24 32" fill="none"><line x1="12" y1="0" x2="12" y2="24" stroke="#069fac" stroke-width="2" stroke-dasharray="4 3"/><polygon points="6,20 18,20 12,30" fill="#069fac"/></svg></div><div style="background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);"><div style="min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;">19</div><div style="flex:1;"><div style="font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;">Panel Forecasting</div><div style="font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;">Many products, one global model</div><div><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">panel</span><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">M5</span><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">WRMSSE</span></div></div></div><div style="display:flex;justify-content:center;height:32px;"><svg width="24" height="32" viewBox="0 0 24 32" fill="none"><line x1="12" y1="0" x2="12" y2="24" stroke="#069fac" stroke-width="2" stroke-dasharray="4 3"/><polygon points="6,20 18,20 12,30" fill="#069fac"/></svg></div><div style="background:#ffffff;border:2px solid #d1ecf1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);"><div style="min-width:44px;height:44px;background:#e8f5f8;color:#107591;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;">20</div><div style="flex:1;"><div style="font-size:15px;font-weight:700;color:#2d3748;margin-bottom:4px;">Probabilistic Evaluation</div><div style="font-size:12.5px;color:#718096;margin-bottom:8px;line-height:1.5;">PIT, coverage tests, twCRPS, DM and model confidence set</div><div><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">calibration</span><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">significance</span><span style="display:inline-block;background:#d0ecf1;color:#107591;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">twCRPS</span></div></div></div><div style="display:flex;justify-content:center;height:32px;"><svg width="24" height="32" viewBox="0 0 24 32" fill="none"><line x1="12" y1="0" x2="12" y2="24" stroke="#069fac" stroke-width="2" stroke-dasharray="4 3"/><polygon points="6,20 18,20 12,30" fill="#069fac"/></svg></div><div style="background:#107591;border:2px solid #107591;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 4px 14px rgba(16,117,145,.25);"><div style="min-width:44px;height:44px;background:#069fac;color:#ffffff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;">24</div><div style="flex:1;"><div style="font-size:15px;font-weight:700;color:#ffffff;margin-bottom:4px;">Experiment Engine<span style="float:right;background:#069fac;color:#ffffff;font-size:10px;font-weight:700;padding:2px 10px;border-radius:12px;">★ you are here</span></div><div style="font-size:12.5px;color:#cce8ef;margin-bottom:8px;line-height:1.5;">Declarative benchmarks: conditions, folds, summaries and significance</div><div><span style="display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">experiment</span><span style="display:inline-block;background:#0d5f75;color:#b8e4ed;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">benchmark</span></div></div></div></div></div></div></div>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="22-inventory-decisions.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Inventory Decisions from Quantile Forecasts</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="26-experiment-design.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Designing an Experiment: From a Question to a Tested Answer</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-benchmark-is-a-protocol">1. A benchmark is a protocol</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">2. Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#register-the-data">3. Register the data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#declare-the-experiment">4. Declare the experiment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run">5. Run</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-the-summary">6. Read the summary</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#are-the-differences-real">7. Are the differences real?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary">8. Summary</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024–2026, sambaiga, apina.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -1,27 +1,26 @@
 # Calibration and Conformal Prediction
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
-- `twiga/core/config/conformal.py` - `ConformalConfig`
-- `twiga/distributions/conformal/base.py` - `SplitConformal`
-- `twiga/distributions/conformal/cqr.py` - `ConformalQuantileRegressor`
-- `twiga/distributions/conformal/crc.py` - `ConformalResidualFitting`
-- `twiga/forecaster/core.py` - `calibrate()` method
+- `twiga/core/config/conformal.py`: `ConformalConfig`
+- `twiga/distributions/conformal/base.py`: `SplitConformal`
+- `twiga/distributions/conformal/cqr.py`: `ConformalQuantileRegressor`
+- `twiga/distributions/conformal/crc.py`: `ConformalResidualFitting`
+- `twiga/forecaster/core.py`: `calibrate()` method
 
-</details>
+::::
 
-Conformal prediction is a distribution-free way to build prediction intervals with guaranteed coverage. It works as a post-hoc calibration step that wraps any trained forecaster. No need to retrain your model. Just use holdout data to calibrate, then get automatic uncertainty quantification.
+Conformal prediction is a distribution-free way to build prediction intervals with guaranteed coverage. It works as a post-hoc calibration step that wraps any trained forecaster. The model is not retrained. Just use holdout data to calibrate, then get automatic uncertainty quantification.
 
 ## Overview
 
-After training your model, you use a calibration set (holdout data) to learn how much wider your intervals need to be. Then on test data, you apply those learned margins to build prediction intervals with a coverage guarantee you specify.
+After training, a calibration set (holdout data) determines how much wider the intervals need to be. On test data, the learned margins then build prediction intervals with the specified coverage guarantee.
 
 There are three conformal methods available:
 
-- **Residual-based** (`"residual"`) - Uses absolute residuals |y − ŷ|
-- **Quantile-based** (`"quantile"`) - Uses lower/upper quantiles from QR models
-- **Residual-fitting** (`"residual-fitting"`) - Fits a scale model for sample-specific widths
+- **Residual-based** (`"residual"`): Uses absolute residuals |y − ŷ|
+- **Quantile-based** (`"quantile"`): Uses lower/upper quantiles from QR models
+- **Residual-fitting** (`"residual-fitting"`): Fits a scale model for sample-specific widths
 
 All three are validated to achieve (1 − α) marginal coverage on held-out data.
 
@@ -81,13 +80,13 @@ train_config = ExperimentConfig(
 ```
 
 Available `calib_source` options:
-- `"train_tail"` - Final `calib_size` periods of the training set
-- `"gap"` - Gap period between training and test splits
-- `"test_prefix"` - First `calib_size` periods of the test set
+- `"train_tail"`: Final `calib_size` periods of the training set
+- `"gap"`: Gap period between training and test splits
+- `"test_prefix"`: First `calib_size` periods of the test set
 
 ### 2. Train Models
 
-Train your forecasters on the training set (excluding the calibration window):
+Train the forecasters on the training set (excluding the calibration window):
 
 ```python
 forecaster = TwigaForecaster(
@@ -147,13 +146,13 @@ Symmetric around the point forecast.
 
 ### Score Type: `"res"` vs. `"sign-res"`
 
-- `"res"` - Standard absolute residual, enforces symmetric intervals
-- `"sign-res"` - Sign-aware residual; can produce asymmetric intervals when residuals are skewed
+- `"res"`: Standard absolute residual, enforces symmetric intervals
+- `"sign-res"`: Sign-aware residual; can produce asymmetric intervals when residuals are skewed
 
 ### When to Use
 
 - Point forecasters (any model outputting only a point prediction)
-- When you want simple, symmetric intervals
+- Simple, symmetric intervals are wanted
 - Fast calibration (no auxiliary model fitting)
 
 ### Example
@@ -194,8 +193,8 @@ Widens the model's native quantiles by the calibrated margin.
 
 ### Score Type: `"scaled"` vs. `"unscaled"`
 
-- `"scaled"` - Normalise scores by the model's native interval width; more responsive to model uncertainty
-- `"unscaled"` - Use absolute score magnitudes; stable but may be conservative
+- `"scaled"`: Normalise scores by the model's native interval width; more responsive to model uncertainty
+- `"unscaled"`: Use absolute score magnitudes; stable but may be conservative
 
 ### When to Use
 
@@ -250,7 +249,7 @@ This is useful when the data distribution is drifting or seasonal patterns are e
 
 - `lambda_=0` → uniform weights (equivalent to `calib_method="uniform"`)
 - `lambda_=1.0` (default) → exponential decay, giving recent samples about e times more weight
-- `lambda_=5.0` → aggressive recency bias; useful for rapidly changing regimes
+- `lambda_=5.0` → aggressive recency bias; useful when operating conditions change rapidly
 
 ### When to Use
 
@@ -376,7 +375,7 @@ This holds in-distribution and on average across the test set.
 ### Exchangeability
 
 Conformal methods assume the calibration and test data are exchangeable (no distribution shift). If the test distribution differs significantly from calibration, coverage may degrade. Consider:
-- Recalibrating if you detect drift
+- Recalibrating when drift is detected
 - Using temporal calibration (`calib_method="temporal"`) to down-weight stale calibration data
 - Validating coverage on rolling windows during backtesting
 
@@ -390,7 +389,7 @@ For large n, this approaches 1 − α. For small n (< 100), expect some slack.
 
 ## See Also
 
-- [Prediction Intervals](../advanced/prediction-intervals.md) - General interval forecasting
-- [Metrics](metrics.md#interval-forecast-metrics) - Interval evaluation (PICP, CWE, Winkler)
-- [Backtesting](backtesting.md) - Rolling window validation of conformal intervals
-- [Quantile Regression](../models/ml-models.md#quantile-regression) - QR models for use with quantile-based conformal
+- [Prediction Intervals](../advanced/prediction-intervals.md): General interval forecasting
+- [Metrics](metrics.md#interval-forecast-metrics): Interval evaluation (PICP, CWE, Winkler)
+- [Backtesting](backtesting.md): Rolling window validation of conformal intervals
+- [Quantile Regression](../models/ml-models.md#quantile-regression): QR models for use with quantile-based conformal

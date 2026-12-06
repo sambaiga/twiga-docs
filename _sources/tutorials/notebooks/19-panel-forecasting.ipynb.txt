@@ -40,7 +40,7 @@
     "- keeps the product id on every window, so predictions come back with an `id` column;\n",
     "- splits backtest folds by date across all products at once, so `backtesting()` works unchanged.\n",
     "\n",
-    "The M5 competition (Walmart, 30,490 products) showed that one global model trained across all products beats per-product models. This notebook applies that recipe to monthly data on a 500-product sample."
+    "The M5 competition (Walmart, 30,490 products) showed that one global model trained across all products beats per-product models. This notebook applies that approach to monthly data on a 500-product sample."
    ]
   },
   {
@@ -61,7 +61,7 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-10-20 14:40:40 | INFO     | twiga.core.plot.matplot_theme | Style configuration warning: 'science' is not a valid package style, path of style file, URL of style file, or library style name (library styles are listed in `style.available`)\n"
+      "2026-12-05 10:31:02 | INFO     | twiga.core.plot.matplot_theme | Style configuration warning: 'science' is not a valid package style, path of style file, URL of style file, or library style name (library styles are listed in `style.available`)\n"
      ]
     }
    ],
@@ -246,11 +246,12 @@
     "    )\n",
     "    sales.insert(0, \"id\", sales[\"item_id\"] + \"_\" + sales[\"store_id\"])\n",
     "\n",
-    "    days = [c for c in sales.columns if c.startswith(\"d_\")]\n",
+    "    days = [column for column in sales.columns if column.startswith(\"d_\")]\n",
     "    months = pd.to_datetime(calendar[\"date\"].iloc[: len(days)]).dt.to_period(\"M\").to_numpy()\n",
-    "    full = [m for m in pd.unique(months) if (months == m).sum() == m.days_in_month]\n",
+    "    full = [month for month in pd.unique(months) if (months == month).sum() == month.days_in_month]\n",
     "    totals = pd.DataFrame(\n",
-    "        {m.to_timestamp(): sales[days].to_numpy()[:, months == m].sum(axis=1) for m in full}, index=sales.index\n",
+    "        {month.to_timestamp(): sales[days].to_numpy()[:, months == month].sum(axis=1) for month in full},\n",
+    "        index=sales.index,\n",
     "    )\n",
     "    panel = pd.concat([sales[[\"id\", \"item_id\", *TAGS]], totals], axis=1).melt(\n",
     "        id_vars=[\"id\", \"item_id\", *TAGS], var_name=\"timestamp\", value_name=\"sales\"\n",
@@ -285,7 +286,7 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
-      "2026-10-20 14:40:40 | INFO     | twiga.tutorials | n_series=500 n_rows=25147 min_length=8 median_length=59.0 max_length=63 n_short=79 n_irregular=0 n_duplicated=0\n"
+      "2026-12-05 10:31:03 | INFO     | twiga.tutorials | n_series=500 n_rows=25147 min_length=8 median_length=59.0 max_length=63 n_short=79 n_irregular=0 n_duplicated=0\n"
      ]
     }
    ],
@@ -347,7 +348,7 @@
     "\n",
     "- `id_column=\"id\"` switches panel mode on.\n",
     "- `target_scaling=\"local\"` divides each window by its own mean absolute sales over the lookback, and multiplies the forecast back. A product selling 5 units a month and one selling 5,000 then look alike to the model. A global scaler would let the large products dominate.\n",
-    "- `local_scale_floor=5.0` floors that scale at about one sale a week. Without it, a window whose lookback is nearly all zeros (a launch, an intermittent item) is divided by almost nothing, and its horizon becomes a huge scaled target that the squared-error fit chases.\n",
+    "- `local_scale_floor=5.0` floors that scale at about one sale a week. Without it, a window whose lookback is nearly all zeros (a launch, an intermittent item) is divided by almost nothing, and its horizon becomes a very large scaled target that the squared-error fit chases.\n",
     "- `static_features` adds attributes that do not change over time (department, category, store, state) as model inputs, so the model can learn what is common to a store or category."
    ]
   },
@@ -718,7 +719,7 @@
     "def level_scores(frame: pd.DataFrame) -> pd.DataFrame:\n",
     "    \"\"\"WRMSSE per hierarchy level and model, mean over folds.\"\"\"\n",
     "    scores = hierarchical_scores(frame, panel, tags, LEVELS, \"id\", \"sales\", weight_window=12)\n",
-    "    table = scores.groupby([\"level\", \"Model\"])[\"wrmsse\"].mean().unstack(\"Model\")\n",
+    "    table = scores.pivot_table(index=\"level\", columns=\"Model\", values=\"wrmsse\", aggfunc=\"mean\")\n",
     "    return table.loc[sorted(table.index, key=lambda name: int(name.split()[0]))]\n",
     "\n",
     "\n",
@@ -808,8 +809,9 @@
     }
    ],
    "source": [
-    "totals = predictions.groupby([\"Model\", \"Folds\"])[[\"forecast\", \"Actual\"]].sum()\n",
-    "(100 * (totals[\"forecast\"] / totals[\"Actual\"] - 1)).unstack(\"Folds\").round(1).add_prefix(\"bias % fold \")"
+    "totals = predictions.groupby([\"Model\", \"Folds\"])[[\"forecast\", \"Actual\"]].sum().reset_index()\n",
+    "totals[\"bias\"] = 100 * (totals[\"forecast\"] / totals[\"Actual\"] - 1)\n",
+    "totals.pivot_table(index=\"Model\", columns=\"Folds\", values=\"bias\").round(1).add_prefix(\"bias % fold \")"
    ]
   },
   {
@@ -960,7 +962,7 @@
    "source": [
     "Alignment does what it promises at the level it targets: the aligned LightGBM matches naive exactly at the total. Below the total it costs accuracy on this sample. The naive reference is only slightly better than the summed LightGBM forecast (1.063 against 1.101), and it pushes its own fold errors, such as the 4% over-forecast in fold 1, down to every product. Averaged over the five levels, alignment does not pay here (1.024 against 1.015).\n",
     "\n",
-    "It pays when the reference is clearly better than the summed product forecasts. On all 30,490 series, LightGBM scored 1.311 at the total against 1.014 for naive. There, aligning it to a Chronos-2 forecast of the 70 store-department series brought the 12-level M5 score from 1.178 to 0.992, against 1.077 for naive. In both cases, choose the level and the reference model on backtest folds, as done here, before trusting them."
+    "It pays when the reference is markedly better than the summed product forecasts. On all 30,490 series, LightGBM scored 1.311 at the total against 1.014 for naive. There, aligning it to a Chronos-2 forecast of the 70 store-department series brought the 12-level M5 score from 1.178 to 0.992, against 1.077 for naive. In both cases, choose the level and the reference model on backtest folds, as done here, before trusting them."
    ]
   },
   {

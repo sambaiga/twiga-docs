@@ -22,7 +22,6 @@
 The four feature types differ in which portion of the time axis they cover.
 
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#e0f8f4', 'primaryTextColor': '#263238', 'primaryBorderColor': '#0f718e', 'lineColor': '#0f718e', 'clusterBkg': '#f0fdf9', 'clusterBorder': '#00bfa5', 'titleColor': '#263238'}}}%%
 graph LR
     subgraph PAST["Lookback Window  ( t-L … t )"]
         TP["target_feature\nas lagged input"]
@@ -38,11 +37,11 @@ graph LR
     end
     PAST -->|"t → t+1"| FUTURE
 
-    classDef target fill:#0f718e,stroke:#0f718e,color:#fff,rx:6
-    classDef hist   fill:#263238,stroke:#263238,color:#fff,rx:6
-    classDef cal    fill:#00bfa5,stroke:#00897b,color:#fff,rx:6
-    classDef exog   fill:#e0f8f4,stroke:#0f718e,color:#263238,rx:6
-    classDef fcov   fill:#f0fdf9,stroke:#00bfa5,color:#263238,rx:6
+    classDef target fill:#0B6470,stroke:#0B6470,color:#FFFFFF,rx:6
+    classDef hist   fill:#1E293B,stroke:#1E293B,color:#FFFFFF,rx:6
+    classDef cal    fill:#E7F0F1,stroke:#0B6470,color:#1E293B,rx:6
+    classDef exog   fill:#F8FAFC,stroke:#64748B,color:#1E293B,rx:6
+    classDef fcov   fill:#FDF0EA,stroke:#E26029,color:#1E293B,rx:6
 
     class TP,TF target
     class HF hist
@@ -62,7 +61,7 @@ graph LR
 :::{admonition} Why the distinction matters
 :class: note
 
-`past_features` can only contribute lag/rolling statistics - their future values are unknown. `known_future_features` and `forecast_period_features` are passed directly into the forecast window so the model conditions on their future values. `calendar_features` are always derivable from the timestamp and computed automatically.
+`past_features` can only contribute lag/rolling statistics: their future values are unknown. `known_future_features` and `forecast_period_features` are passed directly into the forecast window so the model conditions on their future values. `calendar_features` are always derivable from the timestamp and computed automatically.
 :::
 
 ## Data Format Requirements
@@ -70,8 +69,8 @@ graph LR
 Twiga expects a pandas `DataFrame` with:
 
 1. **A datetime column** named `"timestamp"` by default (configurable via `date_column`)
-2. **One or more target columns** - the variable(s) to forecast
-3. **Optional feature columns** - any combination of the four feature types
+2. **One or more target columns**: the variable(s) to forecast
+3. **Optional feature columns**: any combination of the four feature types
 
 ```python
 import pandas as pd
@@ -80,9 +79,9 @@ df = pd.DataFrame(
     {
         "timestamp": pd.date_range("2024-01-01", periods=1000, freq="1h"),
         "load_mw": [...],  # target_feature
-        "temperature": [...],  # known_future_features  - NWP forecast known for full horizon
+        "temperature": [...],  # known_future_features: NWP forecast known for full horizon
         "wind_speed": [...],  # forecast_period_features   - known only over forecast horizon
-        "irradiance": [...],  # past_features - no future forecast available
+        "irradiance": [...],  # past_features: no future forecast available
         # calendar features (hour, dayofweek, etc.) are derived automatically from timestamp
     }
 )
@@ -117,7 +116,7 @@ Twiga follows a **configuration-as-code** pattern. Every component is configured
 
 ### DataPipelineConfig
 
-Controls data preprocessing - what features to engineer, how to scale, and how to create sequences.
+Controls data preprocessing: what features to engineer, how to scale, and how to create sequences.
 
 ```python
 from twiga.core.config import DataPipelineConfig
@@ -141,7 +140,7 @@ See [Configuration System](../core/config.md) for the full field reference.
 
 ### ExperimentConfig
 
-Controls training orchestration - backtesting splits, project naming, and output directories.
+Controls training orchestration: backtesting splits, project naming, and output directories.
 
 ```python
 from twiga.core.config import ExperimentConfig
@@ -182,7 +181,7 @@ Twiga organizes models into three domains:
 
 The domain is set automatically from the model config's `domain` field and controls how [TwigaForecaster](../core/forecaster.md) handles training, checkpointing, and prediction.
 
-Baseline models require no training - `fit()` only stores metadata - making them fast reference points for computing skill scores. See [Baseline Models](../models/baseline-models.md) and [Model Catalog](../models/index.md) for the full list.
+Baseline models require no training (`fit()` only stores metadata), which makes them fast reference points for computing skill scores. See [Baseline Models](../models/baseline-models.md) and [Model Catalog](../models/index.md) for the full list.
 
 ## Forecasting Types
 
@@ -202,8 +201,8 @@ Produces a distribution of predicted values, either via quantile regression, par
 
 **ML probabilistic models:**
 
-- `QRCATBOOSTModel`, `QRXGBOOSTModel`, `QRLIGHTGBMModel` - quantile regression
-- `GAUSSCATBOOSTModel` - Gaussian (mean + sigma) output
+- `QRCATBOOSTModel`, `QRXGBOOSTModel`, `QRLIGHTGBMModel`: quantile regression
+- `GAUSSCATBOOSTModel`: Gaussian (mean + sigma) output
 
 **NN probabilistic models** use a composable backbone/head design. Every architecture (MLPF, MLPGAM, MLPGAF, NHITS) can be paired with any distribution head by selecting the appropriate config:
 

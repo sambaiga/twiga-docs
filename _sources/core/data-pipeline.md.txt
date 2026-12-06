@@ -1,22 +1,21 @@
 # Data Processing Pipeline
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
-- `twiga/core/data/pipeline.py` - `DataPipeline` orchestrator
-- `twiga/core/data/panel.py` - Panel (many-series) validation, regularisation and windowing
-- `twiga/core/utils/frequency.py` - Fixed-duration and calendar period helpers
-- `twiga/core/data/temporal.py` - `TemporalFeatureTransformer`
-- `twiga/core/data/autores.py` - `AutoregressTransformer`
-- `twiga/core/data/feature.py` - Fourier series, day/night, net-load helpers
-- `twiga/core/data/selection.py` - Feature selection utilities
-- `twiga/core/data/processing.py` - Sequence creation, lag/rolling augmentation
-- `twiga/core/data/loader.py` - `TimeseriesDataModule` (PyTorch Lightning)
-- `twiga/core/data/synthetic.py` - `generate_synthetic_netload`, `SYNTHETIC_PRESETS`
+- `twiga/core/data/pipeline.py`: `DataPipeline` orchestrator
+- `twiga/core/data/panel.py`: Panel (many-series) validation, regularisation and windowing
+- `twiga/core/utils/frequency.py`: Fixed-duration and calendar period helpers
+- `twiga/core/data/temporal.py`: `TemporalFeatureTransformer`
+- `twiga/core/data/autores.py`: `AutoregressTransformer`
+- `twiga/core/data/feature.py`: Fourier series, day/night, net-load helpers
+- `twiga/core/data/selection.py`: Feature selection utilities
+- `twiga/core/data/processing.py`: Sequence creation, lag/rolling augmentation
+- `twiga/core/data/loader.py`: `TimeseriesDataModule` (PyTorch Lightning)
+- `twiga/core/data/synthetic.py`: `generate_synthetic_netload`, `SYNTHETIC_PRESETS`
 
-</details>
+::::
 
-The **Data Pipeline** is responsible for transforming a raw pandas `DataFrame` into model-ready NumPy arrays. It handles temporal feature extraction, autoregressive feature engineering, column-wise scaling, and sliding-window sequence creation - all behind a single scikit-learn-compatible transformer.
+The **Data Pipeline** is responsible for transforming a raw pandas `DataFrame` into model-ready NumPy arrays. It handles temporal feature extraction, autoregressive feature engineering, column-wise scaling, and sliding-window sequence creation: all behind a single scikit-learn-compatible transformer.
 
 
 ## Pipeline Overview
@@ -32,10 +31,10 @@ flowchart LR
     E --> F["Model-ready arrays\n(features, targets)"]
 ```
 
-1. **TemporalFeatureTransformer** - Extracts calendar features (`hour`, `dayofweek`, `month`, ...), adds Fourier-encoded cyclical features, and optionally adds a binary `day_night` indicator based on geographic coordinates.
-2. **AutoregressTransformer** - Creates lagged copies of the target variable and computes rolling-window statistics (mean, std, etc.).
-3. **ColumnTransformer (Scaling)** - Applies separate scalers to target columns and numerical input columns via scikit-learn's `ColumnTransformer`.
-4. **Sequence Creation** - Uses NumPy stride tricks to build overlapping `(lookback_window, num_features)` input windows and `(forecast_horizon, num_targets)` target windows.
+1. **TemporalFeatureTransformer**: Extracts calendar features (`hour`, `dayofweek`, `month`, ...), adds Fourier-encoded cyclical features, and optionally adds a binary `day_night` indicator based on geographic coordinates.
+2. **AutoregressTransformer**: Creates lagged copies of the target variable and computes rolling-window statistics (mean, std, etc.).
+3. **ColumnTransformer (Scaling)**: Applies separate scalers to target columns and numerical input columns via scikit-learn's `ColumnTransformer`.
+4. **Sequence Creation**: Uses NumPy stride tricks to build overlapping `(lookback_window, num_features)` input windows and `(forecast_horizon, num_targets)` target windows.
 
 The `DataPipeline` class wires these stages together into a single `sklearn.pipeline.Pipeline` and exposes a familiar `fit` / `transform` / `fit_transform` API.
 
@@ -75,7 +74,7 @@ The `DataPipeline` class wires these stages together into a single `sklearn.pipe
 :::{admonition} Configuration shortcut
 :class: tip
 
-In practice you rarely construct `DataPipeline` directly. Instead, create a [`DataPipelineConfig`](config.md) and pass it to [`TwigaForecaster`](forecaster.md), which builds the pipeline for you.
+In practice `DataPipeline` is rarely constructed directly. Instead, create a [`DataPipelineConfig`](config.md) and pass it to [`TwigaForecaster`](forecaster.md), which builds the pipeline.
 :::
 
 
@@ -113,7 +112,7 @@ df_transformed = transformer.fit_transform(df)
 
 #### Supported Calendar Features
 
-The transformer delegates to `augment_timeseries_signature` which extracts 29 datetime-based features from the date column. You select which ones to keep via `calendar_features`. The most commonly used are:
+The transformer delegates to `augment_timeseries_signature` which extracts 29 datetime-based features from the date column. `calendar_features` selects which ones to keep. The most commonly used are:
 
 | Feature | Type | Description |
 |---|---|---|
@@ -230,7 +229,7 @@ The pipeline calls `fit` on the scaler only during `DataPipeline.fit()`. At infe
 ```python
 from twiga.core.config import DataPipelineConfig
 
-# 48-step horizon, 336-step lookback - equivalent to writing the integers directly
+# 48-step horizon, 336-step lookback: equivalent to writing the integers directly
 cfg = DataPipelineConfig(
     target_feature="load",
     period="30min",
@@ -341,7 +340,7 @@ In panel mode:
 
 Products differ in size by orders of magnitude. With `target_scaling="local"` each window's target, and its lag/rolling features, is divided by the mean absolute target over that window's own lookback, and predictions are multiplied back. The scale uses only the lookback, so it leaks nothing from the horizon and works for series never seen in training.
 
-A window whose lookback is almost all zeros (a launch, an intermittent item) would get a tiny scale and a huge scaled target; `local_scale_floor` bounds the scale from below in target units. For unit sales, a floor near one sale per period is a good start, and it can be searched like any other pipeline parameter through `search_space`.
+A window whose lookback is almost all zeros (a launch, an intermittent item) would get a tiny scale and a very large scaled target; `local_scale_floor` bounds the scale from below in target units. For unit sales, a floor near one sale per period is a good start, and it can be searched like any other pipeline parameter through `search_space`.
 
 ### Training weights and censored demand
 
@@ -408,8 +407,8 @@ Window 2:        [--- features (L) ---]  [--- targets (H) ---]
 Window K:                                [--- features (L) ---]  [--- targets (H) ---]
 ```
 
-- **Feature sequences**: shape `(K, L, num_features)` - each sample is a lookback window of all input features.
-- **Target sequences**: shape `(K, H, num_targets)` - each sample is the corresponding future window of target values.
+- **Feature sequences**: shape `(K, L, num_features)`: each sample is a lookback window of all input features.
+- **Target sequences**: shape `(K, H, num_targets)`: each sample is the corresponding future window of target values.
 - **K** = `N - L - H + 1` (number of valid windows with stride 1).
 
 When `daily_features=True`, the stride equals `forecast_horizon` instead of 1, producing non-overlapping day-aligned windows.
@@ -543,7 +542,7 @@ dm = TimeseriesDataModule(
 :::{admonition} Note
 :class: note
 
-`TimeseriesDataModule` is used internally by [`TwigaForecaster`](forecaster.md) when training [neural network models](../models/nn-models.md). You typically do not need to instantiate it directly.
+`TimeseriesDataModule` is used internally by [`TwigaForecaster`](forecaster.md) when training [neural network models](../models/nn-models.md). It rarely needs to be instantiated directly.
 :::
 
 
@@ -597,7 +596,7 @@ timestamps, ground_truth = pipeline.get_ground_truth_sequences(test_df)
 :::{admonition} Typical workflow
 :class: tip
 
-The example above shows the low-level API. In most cases you will use [`DataPipelineConfig`](config.md) together with [`TwigaForecaster`](forecaster.md), which handles pipeline construction, fitting, and transformation automatically:
+The example above shows the low-level API. Most code uses [`DataPipelineConfig`](config.md) together with [`TwigaForecaster`](forecaster.md), which handles pipeline construction, fitting, and transformation automatically:
 :::
 
 

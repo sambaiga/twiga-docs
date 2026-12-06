@@ -1,13 +1,12 @@
 # Configuration System
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
 - `twiga/core/config/base.py`
 
-</details>
+::::
 
-Twiga follows a **configuration-as-code** pattern: every component - data preprocessing, model architecture, training orchestration, and uncertainty quantification - is controlled by a Pydantic model that validates inputs at construction time. This page is the complete field reference for every configuration class in the framework.
+Twiga follows a **configuration-as-code** pattern: every component (data preprocessing, model architecture, training orchestration, and uncertainty quantification) is controlled by a Pydantic model that validates inputs at construction time. This page is the complete field reference for every configuration class in the framework.
 
 ## Class Hierarchy
 
@@ -88,10 +87,10 @@ flowchart LR
     MC -. "NN configs" .-> NN[MLPF / MLPGAM / MLPGAF / NHITS / GANF]
 ```
 
-- **`ExperimentConfig`** controls the [TwigaForecaster](forecaster.md) itself - project naming, cross-validation splits, and output directories.
-- **`DataPipelineConfig`** controls the [DataPipeline](data-pipeline.md) - feature engineering, scaling, and sequence creation.
+- **`ExperimentConfig`** controls the [TwigaForecaster](forecaster.md) itself: project naming, cross-validation splits, and output directories.
+- **`DataPipelineConfig`** controls the [DataPipeline](data-pipeline.md): feature engineering, scaling, and sequence creation.
 - **Model configs** (`BaseModelConfig` subclasses for [ML models](../models/ml-models.md), `NeuralModelConfig` subclasses for [NN models](../models/nn-models.md)) define model architecture and training behavior.
-- **`ConformalConfig`** controls [conformal prediction](../probabilistic/conformal-prediction.md) - the method, score type, and significance level used for prediction intervals.
+- **`ConformalConfig`** controls [conformal prediction](../probabilistic/conformal-prediction.md): the method, score type, and significance level used for prediction intervals.
 
 
 ## DataPipelineConfig
@@ -116,7 +115,7 @@ flowchart LR
 | `windows` | `list[int] \| int \| None` | `None` | Window sizes for rolling statistics (e.g., `[24, 48]` or `24`). |
 | `window_funcs` | `list[str] \| str \| None` | `None` | Aggregation functions applied to rolling windows (e.g., `["mean", "std"]` or `"mean"`). |
 | `date_column` | `str` | `"timestamp"` | Name of the datetime column in the input DataFrame. |
-| `window_stride` | `int` | `1` | Step between consecutive sliding windows. Default `1` produces fully overlapping windows (maximum data augmentation). Set to `forecast_horizon` for non-overlapping windows - recommended for baseline evaluation to avoid pseudo-replication. |
+| `window_stride` | `int` | `1` | Step between consecutive sliding windows. Default `1` produces fully overlapping windows (maximum data augmentation). Set to `forecast_horizon` for non-overlapping windows: recommended for baseline evaluation to avoid pseudo-replication. |
 | `search_space` | `BaseSearchSpace \| None` | `None` | Optional HPO search space for pipeline parameters. Supports categorical choices for `input_scaler` and `target_scaler`. When set, each Optuna trial co-optimises scalers alongside model hyperparameters. Excluded from `model_dump()`. See [Hyperparameter Optimization](../advanced/hyperparameter-tuning.md). |
 
 ### Example
@@ -144,7 +143,7 @@ data_config = DataPipelineConfig(
 :::{admonition} Choosing lags and windows
 :class: tip
 
-Pick lags that correspond to meaningful seasonal periods in your data. For hourly electricity data, `[1, 24, 48, 168]` captures the previous hour, same hour yesterday, two days ago, and one week ago. Rolling windows (`windows` + `window_funcs`) smooth out noise and expose trends.
+Pick lags that correspond to meaningful seasonal periods in the data. For hourly electricity data, `[1, 24, 48, 168]` captures the previous hour, same hour yesterday, two days ago, and one week ago. Rolling windows (`windows` + `window_funcs`) smooth out noise and expose trends.
 :::
 
 
@@ -168,7 +167,7 @@ Pick lags that correspond to meaningful seasonal periods in your data. For hourl
 | `split_freq` | `Literal["days", "minutes", "hours", "weeks", "months", "years"]` | `"months"` | Time unit for `train_size`, `test_size`, `gap`, and `stride`. |
 | `test_size` | `int` | `1` | Length of each test fold in units of `split_freq`. |
 | `train_size` | `int` | `1` | Length of each training fold in units of `split_freq` (used with `"rolling"` window). |
-| `gap` | `int` | `0` | Number of `split_freq` units between the end of training data and the start of test data. Useful when your model should not see the most recent observations. |
+| `gap` | `int` | `0` | Number of `split_freq` units between the end of training data and the start of test data. Useful when the model should not see the most recent observations. |
 | `stride` | `int \| None` | `None` | Step size (in `split_freq` units) between successive folds. Defaults to `test_size` when `None`. |
 | `window` | `Literal["expanding", "rolling"]` | `"expanding"` | Cross-validation window strategy. `"expanding"` grows the training set with each fold; `"rolling"` keeps a fixed-size window. |
 | `num_splits` | `int \| None` | `None` | Maximum number of cross-validation splits. `None` uses all available splits. |
@@ -219,7 +218,7 @@ conformal_config = ExperimentConfig(
 :::{admonition} Expanding vs. rolling windows
 :class: note
 
-With `window="expanding"`, each successive fold includes all prior training data - the training set grows over time. With `window="rolling"`, the training window is fixed at `train_size` units and slides forward. Expanding windows generally produce more stable models; rolling windows are better when the data distribution shifts significantly over time. See [Backtesting](backtesting.md) for a detailed comparison.
+With `window="expanding"`, each successive fold includes all prior training data: the training set grows over time. With `window="rolling"`, the training window is fixed at `train_size` units and slides forward. Expanding windows generally produce more stable models; rolling windows are better when the data distribution shifts significantly over time. See [Backtesting](backtesting.md) for a detailed comparison.
 :::
 
 
@@ -237,7 +236,7 @@ With `window="expanding"`, each successive fold includes all prior training data
 
 `BaseModelConfig` is the root configuration class for all model types. It provides the `name` and `domain` identifiers, an optional `search_space` for [hyperparameter tuning](../advanced/hyperparameter-tuning.md), and the `get_optuna_params()` method that merges fixed parameters with Optuna trial suggestions.
 
-You do not instantiate `BaseModelConfig` directly. Instead, each model provides its own subclass (e.g., `XGBOOSTConfig`, `MLPFConfig`) that inherits from either `BaseModelConfig` (for [ML models](../models/ml-models.md)) or `NeuralModelConfig` (for [NN models](../models/nn-models.md)).
+`BaseModelConfig` is not instantiated directly. Instead, each model provides its own subclass (e.g., `XGBOOSTConfig`, `MLPFConfig`) that inherits from either `BaseModelConfig` (for [ML models](../models/ml-models.md)) or `NeuralModelConfig` (for [NN models](../models/nn-models.md)).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -318,14 +317,14 @@ mlpf_config = MLPFConfig.from_data_config(data_config, max_epochs=50, batch_size
 
 The classmethod extracts the following from the `DataPipelineConfig`:
 
-- `num_target_feature` - count of target variables
-- `num_past_features` - count of past-only feature columns
-- `num_calendar_features` - count of calendar feature columns
-- `num_known_future_features` - count of known-future feature columns
-- `num_forecast_period_features` - count of forecast-period-only feature columns
-- `forecast_horizon` and `lookback_window_size` - passed through directly
+- `num_target_feature`: count of target variables
+- `num_past_features`: count of past-only feature columns
+- `num_calendar_features`: count of calendar feature columns
+- `num_known_future_features`: count of known-future feature columns
+- `num_forecast_period_features`: count of forecast-period-only feature columns
+- `forecast_horizon` and `lookback_window_size`: passed through directly
 
-Any additional keyword arguments are forwarded to the config constructor, allowing you to override defaults like `max_epochs` or `batch_size`.
+Any additional keyword arguments are forwarded to the config constructor, where they override defaults such as `max_epochs` or `batch_size`.
 
 :::{admonition} Always use `from_data_config` for NN models
 :class: warning
@@ -365,7 +364,7 @@ The `validate_search_space()` model validator enforces the following at construc
 
 1. **Tuples** must have exactly two numeric elements with `low < high`.
 2. **Lists** must contain at least one element and have no duplicates.
-3. All fields must be either tuples or lists - no other types are allowed.
+3. All fields must be either tuples or lists: no other types are allowed.
 
 ### Automatic Log Scale
 
@@ -471,7 +470,7 @@ conformal_qr = ConformalConfig(
 
 ## NeuralTrainingConfig
 
-`NeuralTrainingConfig` provides a **single place to override training-infrastructure parameters** across every neural network model in `model_params`. All fields default to `None` (meaning "do not override"). Only set the fields you want to change globally.
+`NeuralTrainingConfig` provides a **single place to override training-infrastructure parameters** across every neural network model in `model_params`. All fields default to `None` (meaning "do not override"). Set only the fields that should change globally.
 
 It is passed as `training_params` to `TwigaForecaster`.
 

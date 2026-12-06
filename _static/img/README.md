@@ -24,7 +24,7 @@ light backgrounds.
 `Poppins-SemiBold.ttf` and `Inter-Regular.otf` (both SIL Open Font License) and run:
 
 ```bash
-uv run python scripts/branding/make_logos.py --fonts ~/fonts --out docs_sphinx/_static/img
+uv run python scripts/branding/make_logos.py --fonts ~/fonts --out docs/_static/img
 ```
 
 The badges and the favicon need no font, and a test checks that they match the files committed here.
@@ -33,7 +33,7 @@ PyPI and in the private repository alike; it appears once the docs have deployed
 
 ## Colour
 
-The colours are the tokens of `docs_sphinx/_static/css/twiga.css`.
+The colours are the tokens of `docs/_static/css/twiga.css`.
 
 | Role | Light background | Dark background |
 |---|---|---|

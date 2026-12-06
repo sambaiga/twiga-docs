@@ -1,29 +1,28 @@
 # TwigaForecaster & Forecaster Architecture
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
-- `twiga/forecaster/core.py` - `TwigaForecaster` (user-facing entry point)
-- `twiga/forecaster/abstract.py` - `AbstractForecaster` (fit / predict / evaluate / tune orchestration)
-- `twiga/forecaster/base.py` - `BaseForecaster` (checkpointing, feature preparation, Optuna integration)
-- `twiga/forecaster/registry.py` - Dynamic model loading
-- `twiga/forecaster/ensemble.py` - Ensemble prediction strategies
-- `twiga/forecaster/utils.py` - Shape validation, DataFrame construction helpers
-- `twiga/core/config/base.py` - `DataPipelineConfig`, `ExperimentConfig`, `ConformalConfig`, `BaseModelConfig`
+- `twiga/forecaster/core.py`: `TwigaForecaster` (user-facing entry point)
+- `twiga/forecaster/abstract.py`: `AbstractForecaster` (fit / predict / evaluate / tune orchestration)
+- `twiga/forecaster/base.py`: `BaseForecaster` (checkpointing, feature preparation, Optuna integration)
+- `twiga/forecaster/registry.py`: Dynamic model loading
+- `twiga/forecaster/ensemble.py`: Ensemble prediction strategies
+- `twiga/forecaster/utils.py`: Shape validation, DataFrame construction helpers
+- `twiga/core/config/base.py`: `DataPipelineConfig`, `ExperimentConfig`, `ConformalConfig`, `BaseModelConfig`
 
-</details>
+::::
 
 
 ## Overview
 
 `TwigaForecaster` is the primary interface for building, training, and evaluating time series forecasting models in Twiga. It accepts configuration objects, dynamically loads model implementations from a registry, and exposes a unified API that covers:
 
-- **Multi-model training** - fit one or many models (ML and/or neural network) in a single call.
-- **Point and interval predictions** - generate raw forecasts or conformal prediction intervals.
-- **Evaluation** - compute metrics against held-out data for both point and interval forecasts.
-- **Backtesting** - walk-forward cross-validation over expanding or rolling windows.
-- **Hyperparameter tuning** - Optuna-powered search with Hyperband pruning and TPE sampling.
-- **Ensemble strategies** - combine predictions from multiple models via mean, median, or weighted aggregation.
+- **Multi-model training**: fit one or many models (ML and/or neural network) in a single call.
+- **Point and interval predictions**: generate raw forecasts or conformal prediction intervals.
+- **Evaluation**: compute metrics against held-out data for both point and interval forecasts.
+- **Backtesting**: walk-forward cross-validation over expanding or rolling windows.
+- **Hyperparameter tuning**: Optuna-powered search with Hyperband pruning and TPE sampling.
+- **Ensemble strategies**: combine predictions from multiple models via mean, median, or weighted aggregation.
 
 For a hands-on introduction see the [Quick Start Guide](../getting-started/quickstart.md).
 
@@ -35,69 +34,46 @@ classDiagram
     direction TB
 
     class TimeBasedCV {
-        +split_freq: str
-        +train_size: int
-        +test_size: int
-        +gap: int
-        +stride: int
-        +window: str
+        splits the time axis into folds
         +split(data, start_dt, end_dt)
     }
 
     class AbstractForecaster {
         <<abstract>>
-        +get_model_from_registry(model_params)
-        +fit(train_df, val_df, train_ratio)
-        +predict(test_df, ...) dict, dict
-        +predict_interval(test_df, ...) dict, dict
-        +evaluate(test_df, ...) DataFrame, DataFrame
-        +evaluate_point_forecast(test_df, ...)
-        +evaluate_interval_forecast(test_df, ...)
-        +backtesting(data, ...)
-        +tune(train_df, val_df, ...)
-        #_fit()*
-        #_predict()*
-        #_evaluate()*
-        #_tune()*
-        #_backtester()*
-        #_create_folder()*
+        the workflow, across every model
+        +fit(train_df, val_df)
+        +predict(test_df)
+        +predict_interval(test_df)
+        +evaluate_point_forecast(test_df)
+        +evaluate_interval_forecast(test_df)
+        +backtesting(data)
+        +tune(train_df, val_df)
     }
 
     class BaseForecaster {
+        <<abstract>>
+        one model: fit, predict, checkpoints
         +models: list
         +data_pipeline: DataPipeline
         +conformals: dict
-        +conformal_params
-        +checkpoints_path: Path
-        +logs_path: Path
-        +results_path: Path
-        +figures_path: Path
-        +_create_folder()
-        +on_save_checkpoint()
-        +on_load_checkpoint()
-        +_fit(train_df, val_df, train_ratio, trial)
-        +_predict(test_df, covariate_df)
-        +_evaluate(test_df, covariate_df)
-        +_tune(train_df, val_df, ...)
-        +_backtester(data, ...)
-        +create_optuna_study(...)
-        +prepare_test_data(test_df)
-        +get_ground_truth(test_df)
     }
 
     class TwigaForecaster {
-        +data_pipeline: DataPipeline
-        +models: list
-        +conformal: dict
-        +domain: str
-        +__init__(data_params, model_params, cv_params, conformal_params)
-        +calibrate(calibrate_df, ...)
+        the entry point, built from configs
+        +quick(target, period, horizon)$
+        +calibrate(calibrate_df)
+        +explain(X)
     }
 
     TimeBasedCV <|-- BaseForecaster
     AbstractForecaster <|-- BaseForecaster
     BaseForecaster <|-- TwigaForecaster
+
+    classDef entry fill:#0B6470,stroke:#0B6470,color:#FFFFFF
+    class TwigaForecaster:::entry
 ```
+
+The diagram shows the public methods; the private steps (`_fit`, `_predict`, `_evaluate`, `_tune`, `_backtester`) and the checkpoint and output paths are listed in the [API reference](../api/index.md).
 
 `AbstractForecaster` defines the orchestration logic (loops over models, builds DataFrames), while `BaseForecaster` supplies the concrete single-model implementations (`_fit`, `_predict`, `_evaluate`, `_tune`, `_backtester`) together with checkpointing, feature preparation, and Optuna study creation. `TwigaForecaster` wires everything together through configuration objects.
 
@@ -139,7 +115,7 @@ During construction the forecaster:
 :::{admonition} Mixing ML and NN models
 :class: tip
 
-You can pass both ML configs (e.g. `XGBOOSTConfig`) and neural network configs (e.g. `NHITSConfig`) in a single `model_params` list. The registry resolves each model independently from `twiga.models.ml.*` or `twiga.models.nn.*`. See [Models](../models/index.md) for the full catalogue.
+Both ML configs (e.g. `XGBOOSTConfig`) and neural network configs (e.g. `NHITSConfig`) can share a single `model_params` list. The registry resolves each model independently from `twiga.models.ml.*` or `twiga.models.nn.*`. See [Models](../models/index.md) for the full catalogue.
 :::
 
 
@@ -215,10 +191,10 @@ During backtesting, the data pipeline is reset at the start of each fold and re-
 
 `predict` and `predict_interval` return a two-element tuple:
 
-1. **Prediction dictionary** - keys are model names (and optionally `"Ensemble"`), values are 3-D NumPy arrays `(num_samples, horizon, num_targets)` for point forecasts, or `(lower, point, upper)` tuples for intervals.
-2. **Inference time dictionary** - keys are model names, values are wall-clock seconds.
+1. **Prediction dictionary**: keys are model names (and optionally `"Ensemble"`), values are 3-D NumPy arrays `(num_samples, horizon, num_targets)` for point forecasts, or `(lower, point, upper)` tuples for intervals.
+2. **Inference time dictionary**: keys are model names, values are wall-clock seconds.
 
-`forecast` is the higher-level alternative: it wraps each model's output in a typed [`ForecastResult`](#forecast-result-types) and returns a [`ForecastCollection`](#forecast-result-types). Ground truth is automatically extracted from `test_df` and attached to every `ForecastResult`. Use `forecast` when you want structured downstream access (`.to_dataframe()`, `.evaluate()`, etc.).
+`forecast` is the higher-level alternative: it wraps each model's output in a typed [`ForecastResult`](#forecast-result-types) and returns a [`ForecastCollection`](#forecast-result-types). Ground truth is automatically extracted from `test_df` and attached to every `ForecastResult`. Use `forecast` for structured downstream access (`.to_dataframe()`, `.evaluate()`, etc.).
 
 ```python
 collection = forecaster.forecast(test_df)
@@ -229,8 +205,8 @@ metrics = collection.evaluate()  # metrics DataFrame across all models
 
 `predict_interval` supports two paths depending on how the forecaster is configured:
 
-- **Conformal path** - when `conformal_params` is set at construction, the forecaster must be calibrated via `calibrate()` before calling `predict_interval`. Skipping calibration raises a `ValueError`.
-- **Native interval path** - when `conformal_params` is `None`, interval bounds are derived directly from the model output without calibration. Parametric heads (Normal, Laplace, etc.) produce `[μ - z·σ, μ + z·σ]` where z is determined by `interval_alpha`. Quantile heads (QR, FPQR) use the lowest and highest predicted quantile as bounds.
+- **Conformal path**: when `conformal_params` is set at construction, the forecaster must be calibrated via `calibrate()` before calling `predict_interval`. Skipping calibration raises a `ValueError`.
+- **Native interval path**: when `conformal_params` is `None`, interval bounds are derived directly from the model output without calibration. Parametric heads (Normal, Laplace, etc.) produce `[μ - z·σ, μ + z·σ]` where z is determined by `interval_alpha`. Quantile heads (QR, FPQR) use the lowest and highest predicted quantile as bounds.
 
 :::{admonition} Warning
 :class: warning
@@ -263,7 +239,7 @@ When using `forecast()`, evaluation is also available directly on the returned `
 |-------------------------------|----------------------|----------------|
 | `ForecastCollection.evaluate` | `evaluate(**kwargs)` | `pd.DataFrame` |
 
-`ForecastCollection.evaluate()` calls `ForecastResult.evaluate()` on each result in the collection and concatenates the metrics into a single DataFrame. This is the preferred path when you have already called `forecast()`, since ground truth is attached automatically.
+`ForecastCollection.evaluate()` calls `ForecastResult.evaluate()` on each result in the collection and concatenates the metrics into a single DataFrame. This is the preferred path after a call to `forecast()`, since ground truth is attached automatically.
 
 The returned DataFrames have the following structure:
 
@@ -302,9 +278,9 @@ Backtesting performs walk-forward cross-validation by iterating over temporal sp
 
 Each fold follows one of three paths depending on configuration:
 
-1. **Conformal path** - when `calib_size > 0` and `conformal_params` is set: calls `fit(train_df, val_df=val_df)`, then `calibrate(calib_df)`, then `evaluate_interval_forecast(test_df)`.
-2. **Native interval path** - when `eval_interval=True` and no conformal is configured: calls `fit(train_df, val_df=val_df)`, then `evaluate_interval_forecast(test_df)` using intervals derived directly from the model output (z-score for parametric heads, lowest and highest quantile for QR heads).
-3. **Point path** (default) - calls `fit(train_df, val_df=val_df)`, then `evaluate_point_forecast(test_df)`.
+1. **Conformal path**: when `calib_size > 0` and `conformal_params` is set, it calls `fit(train_df, val_df=val_df)`, then `calibrate(calib_df)`, then `evaluate_interval_forecast(test_df)`.
+2. **Native interval path**: when `eval_interval=True` and no conformal is configured, it calls `fit(train_df, val_df=val_df)`, then `evaluate_interval_forecast(test_df)` using intervals derived directly from the model output (z-score for parametric heads, lowest and highest quantile for QR heads).
+3. **Point path** (default): calls `fit(train_df, val_df=val_df)`, then `evaluate_point_forecast(test_df)`.
 
 When `val_size > 0` in `ExperimentConfig`, the validation slice is passed to `fit()` for early stopping at every fold. The data pipeline is reset at the start of each fold so that scalers are re-fitted on the current training window only, preventing leakage from earlier folds.
 
@@ -328,7 +304,7 @@ See [Backtesting](backtesting.md) for a detailed explanation of the cross-valida
 
 | Method | Returns |
 |--------|---------|
-| `tune` | `dict` - merged best parameters across all models (model-name prefix stripped) |
+| `tune` | `dict`: merged best parameters across all models (model-name prefix stripped) |
 
 ```python
 forecaster.tune(
@@ -360,7 +336,7 @@ forecaster.tune(
 
 **Interval-metric tuning:** Pass `calib_df` alongside `conformal_params` to extend each trial with a calibrate → evaluate-interval step. The trial score then reflects an interval quality metric (e.g. `winkler`, `picp`, `pinaw`) instead of a point-forecast error. Use `objective_metric` to select which column of the metrics DataFrame to optimise; defaults to the first entry in `self.metrics` or `"mae"`.
 
-`conformal_params` overrides `self.conformal_params` for the duration of the tuning loop only - the original value is restored afterward.
+`conformal_params` overrides `self.conformal_params` for the duration of the tuning loop only: the original value is restored afterward.
 
 **NN parameter budget (`max_model_params`):** For neural-network models, each trial instantiates the model and counts its trainable parameters before training begins. If the count exceeds `max_model_params` (default `5_000_000`), the trial is pruned immediately. Set to `None` to disable the check. Has no effect for ML-domain models.
 
@@ -544,11 +520,11 @@ Checkpoint persistence differs by domain:
 
 ## See Also
 
-- [Quick Start Guide](../getting-started/quickstart.md) - end-to-end walkthrough
-- [Configuration System](config.md) - `DataPipelineConfig`, `ExperimentConfig`, `ConformalConfig`
-- [Data Pipeline](data-pipeline.md) - feature engineering and scaling
-- [Metrics](metrics.md) - point and interval evaluation functions
-- [Backtesting](backtesting.md) - cross-validation strategy
-- [Models](../models/index.md) - available model implementations
-- [Conformal Prediction](../probabilistic/conformal-prediction.md) - prediction intervals
-- [Hyperparameter Tuning](../advanced/hyperparameter-tuning.md) - Optuna integration
+- [Quick Start Guide](../getting-started/quickstart.md): end-to-end walkthrough
+- [Configuration System](config.md): `DataPipelineConfig`, `ExperimentConfig`, `ConformalConfig`
+- [Data Pipeline](data-pipeline.md): feature engineering and scaling
+- [Metrics](metrics.md): point and interval evaluation functions
+- [Backtesting](backtesting.md): cross-validation strategy
+- [Models](../models/index.md): available model implementations
+- [Conformal Prediction](../probabilistic/conformal-prediction.md): prediction intervals
+- [Hyperparameter Tuning](../advanced/hyperparameter-tuning.md): Optuna integration

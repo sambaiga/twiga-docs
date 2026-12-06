@@ -1,14 +1,13 @@
 # Backtesting & Time-Based Cross-Validation
 
-<details>
-<summary>Source Files</summary>
+::::{dropdown} Source files
 
 - `twiga/core/backtester.py`
 - `twiga/forecaster/core.py`
 
-</details>
+::::
 
-Standard k-fold cross-validation does not work for time series because it breaks temporal ordering  -  a model could train on future data and predict the past. Twiga implements **time-based cross-validation** through the `TimeBasedCV` class, which generates chronologically ordered train/test splits.
+Standard k-fold cross-validation does not work for time series because it breaks temporal ordering: a model could train on future data and predict the past. Twiga implements **time-based cross-validation** through the `TimeBasedCV` class, which generates chronologically ordered train/test splits.
 
 ## How It Works
 
@@ -159,17 +158,17 @@ Conformal prediction requires a dedicated calibration set that the model has nev
 
 ### `calib_source` Options
 
-**`"train_tail"` (default)** - calib is carved from the end of the training window:
+**`"train_tail"` (default)**: calib is carved from the end of the training window:
 ```
 [────── fit ──────][── val ──][── calib ──][── gap ──][── test ──]
 ```
 
-**`"gap"`** - calib occupies the gap between training and test (requires `calib_size ≤ gap`):
+**`"gap"`**: calib occupies the gap between training and test (requires `calib_size ≤ gap`):
 ```
 [──────── fit ────────][── calib ──][── gap remainder ──][── test ──]
 ```
 
-**`"test_prefix"`** - calib is the first slice of the test window; evaluation uses the remainder:
+**`"test_prefix"`**: calib is the first slice of the test window; evaluation uses the remainder:
 ```
 [──────── fit ────────][── gap ──][── calib ──][── eval ──]
 ```
@@ -195,7 +194,7 @@ for bundle in cv.split(data):
 
 `fit` keeps the last `lookback_window_size + max_data_drop` rows of fit plus validation as the context of the next forecast. Every `calib_source` places the calibration rows after that context, and `calibrate` moves the context to the end of the calibration window, so the first test window looks back over the most recent observations rather than over the rows before calibration.
 
-### `conformal_split()` - Single-Fold Helper
+### `conformal_split()`: Single-Fold Helper
 
 For experiments that use a single pre-defined train/test split rather than full CV:
 
@@ -258,7 +257,7 @@ predictions_df, metrics_df = forecaster.backtesting(
 For each fold, `backtesting()`:
 
 1. Resets the data pipeline so scalers are re-fitted on this fold's training window only.
-2. Calls `self.fit(train_df, val_df=val_df)` - fits the pipeline and all models. `val_df` is supplied when `val_size > 0` and is used for early stopping.
+2. Calls `self.fit(train_df, val_df=val_df)`: fits the pipeline and all models. `val_df` is supplied when `val_size > 0` and is used for early stopping.
 3. Routes evaluation through one of three paths depending on configuration:
    - **Conformal path** (`calib_size > 0` and `conformal_params` set): calls `calibrate(calib_df)` then `evaluate_interval_forecast(test_df)`.
    - **Native interval path** (`eval_interval=True`, no conformal): calls `evaluate_interval_forecast(test_df)` using intervals from the model's own output.
