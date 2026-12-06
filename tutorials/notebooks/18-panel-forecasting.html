@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Panel Forecasting: Many Products, One Model &#8212; Twiga Forecast</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/twiga.css?v=43956cf1" />
+    <link crossorigin="anonymous" rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../_static/documentation_options.js?v=df104e6e"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=3c7def43"></script>
+    <script>let toggleHintShow = 'Show';</script>
+    <script>let toggleHintHide = 'Hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/notebooks/18-panel-forecasting';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../_static/js/codefold.js?v=ff29c8f0"></script>
+    <link rel="icon" href="../../_static/twiga-icon.svg"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Hierarchical Reconciliation: Coherent Forecasts at Every Level" href="19-hierarchical-reconciliation.html" />
+    <link rel="prev" title="Evaluating Probabilistic Forecasts: Calibration Tests and Significance" href="17-probabilistic-evaluation.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.8" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../../_static/twiga-logo-compact-light.svg" class="logo__image only-light" alt="Twiga Forecast"/>
+    <img src="../../_static/twiga-logo-compact.svg" class="logo__image only-dark pst-js-only" alt="Twiga Forecast"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../getting-started/index.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../core/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../models/index.html">
+    Models
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../probabilistic/index.html">
+    Probabilistic
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    Reference
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../mlops/index.html">
+    Deploy
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../developer-guide/index.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../changelog.html">
+    Changelog
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../gallery.html">
+    Gallery
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../overview.html">
+    Architecture
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/visualization.html">
+    Visualization
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/experiment-engine.html">
+    Experiment engine
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="dropdown tw-version-wrapper">
+  <button
+    class="btn dropdown-toggle tw-version-btn"
+    type="button"
+    data-bs-toggle="dropdown"
+    aria-expanded="false"
+    aria-label="Twiga version 1.1.8"
+  >
+    <span class="tw-version-label">v1.1.8</span>
+    <span class="tw-alpha-pill">alpha</span>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end tw-version-menu">
+    <div class="tw-version-info">
+      <p>
+        <strong>Twiga 1.1.8</strong> is in alpha.
+        The API may change before 1.0.
+      </p>
+      <a
+        href="https://github.com/sambaiga/twiga-forecast/blob/main/CHANGELOG.md"
+        class="tw-version-changelog-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View changelog <i class="bi bi-arrow-up-right-square"></i>
+      </a>
+    </div>
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/sambaiga/twiga-forecast" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/github.svg" class="icon-link-image" alt="GitHub"/></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/twiga/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/box-seam-fill.svg" class="icon-link-image" alt="PyPI"/></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../getting-started/index.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../core/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../models/index.html">
+    Models
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../probabilistic/index.html">
+    Probabilistic
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../mlops/index.html">
+    Deploy
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../developer-guide/index.html">
+    Contributing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../changelog.html">
+    Changelog
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../gallery.html">
+    Gallery
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../overview.html">
+    Architecture
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/visualization.html">
+    Visualization
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/experiment-engine.html">
+    Experiment engine
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="dropdown tw-version-wrapper">
+  <button
+    class="btn dropdown-toggle tw-version-btn"
+    type="button"
+    data-bs-toggle="dropdown"
+    aria-expanded="false"
+    aria-label="Twiga version 1.1.8"
+  >
+    <span class="tw-version-label">v1.1.8</span>
+    <span class="tw-alpha-pill">alpha</span>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end tw-version-menu">
+    <div class="tw-version-info">
+      <p>
+        <strong>Twiga 1.1.8</strong> is in alpha.
+        The API may change before 1.0.
+      </p>
+      <a
+        href="https://github.com/sambaiga/twiga-forecast/blob/main/CHANGELOG.md"
+        class="tw-version-changelog-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View changelog <i class="bi bi-arrow-up-right-square"></i>
+      </a>
+    </div>
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/sambaiga/twiga-forecast" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/github.svg" class="icon-link-image" alt="GitHub"/></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/twiga/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/box-seam-fill.svg" class="icon-link-image" alt="PyPI"/></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">1. Foundation</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="01-getting-started.html">Getting Started with Twiga</a></li>
+<li class="toctree-l1"><a class="reference internal" href="02-forecastability-analysis.html">Forecastability Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="03-feature-engineering.html">Feature Engineering</a></li>
+<li class="toctree-l1"><a class="reference internal" href="04-time-series-differencing.html">Time Series Differencing</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">2. Baselines &amp; Point Models</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="05-baseline-benchmarking.html">Baseline Benchmarking</a></li>
+<li class="toctree-l1"><a class="reference internal" href="06-ml-point-forecasting.html">ML Point Forecasting with Multiple Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="07-neural-networks.html">Neural Network Models</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">3. Evaluation</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="08-backtesting-and-evaluation.html">Backtesting &amp; Robust Evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="09-statistical-tests.html">Statistical Tests: How to Use Them and How to Read Them</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">4. Tuning &amp; Extension</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="10-hyperparameter-tuning.html">Hyperparameter Tuning with Optuna</a></li>
+<li class="toctree-l1"><a class="reference internal" href="11-ensemble-strategies.html">Ensemble Strategies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="12-custom-models.html">Custom Models &amp; Extension Points</a></li>
+<li class="toctree-l1"><a class="reference internal" href="13-typed-forecast-results.html">Typed Forecast Results</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">5. Probabilistic Forecasting</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="14-quantile-regression.html">Quantile Regression</a></li>
+<li class="toctree-l1"><a class="reference internal" href="15-parametric-distributions.html">Parametric Distributions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="16-conformal-prediction.html">Conformal Prediction &amp; Guaranteed Coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="17-probabilistic-evaluation.html">Evaluating Probabilistic Forecasts: Calibration Tests and Significance</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">6. Many Series</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Panel Forecasting: Many Products, One Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="19-hierarchical-reconciliation.html">Hierarchical Reconciliation: Coherent Forecasts at Every Level</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">7. Decisions</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="20-network-limit-violations.html">Forecasting Violations of a Network Limit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="21-inventory-decisions.html">Inventory Decisions from Quantile Forecasts</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">8. Explanation &amp; Production</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="22-shap-feature-attribution.html">SHAP Feature Attribution</a></li>
+<li class="toctree-l1"><a class="reference internal" href="23-foundational-models.html">Zero-Shot Foundation Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="24-mlops-tracking-serving.html">MLOps: Tracking, Serving &amp; Monitoring</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">9. Experiments</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="25-experiment-engine.html">Experiment Engine: Declarative Benchmarks with Saved Runs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="26-experiment-design.html">Designing an Experiment: From a Question to a Tested Answer</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Tutorials</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Panel Forecasting: Many Products, One Model</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="panel-forecasting-many-products-one-model">
+<h1>Panel Forecasting: Many Products, One Model<a class="headerlink" href="#panel-forecasting-many-products-one-model" title="Link to this heading">#</a></h1>
+<p><strong>Author</strong>: Anthony Faustine, sambaiga&#64;gmail.com</p>
+<p><img alt="Level" src="https://img.shields.io/badge/level-intermediate-yellow" /> <img alt="Python" src="https://img.shields.io/badge/python-3.12%2B-blue" /> <img alt="Twiga" src="https://img.shields.io/badge/twiga-forecast-orange" /> <img alt="Time" src="https://img.shields.io/badge/time-~10%20min-lightgrey" /></p>
+<hr class="docutils" />
+<p><strong>What you’ll build</strong></p>
+<p>A 6-month-ahead forecast for 500 retail products from monthly sales, with one forecaster for all of them:</p>
+<ul class="simple">
+<li><p><strong>Panel mode</strong>: many series in one long frame, identified by an id column, with windows that never cross series.</p></li>
+<li><p><strong>A global LightGBM</strong> trained across every product, with each window scaled by its own level so small and large products share one model.</p></li>
+<li><p><strong>M5-style scores</strong>: RMSSE per series, revenue- or volume-weighted WRMSSE, and the same score at aggregated levels of the product hierarchy.</p></li>
+<li><p><strong>Top-down alignment</strong>: rescaling product forecasts so they add up to a forecast made on aggregated sales, which removes bias shared across products, and a check of when that pays off.</p></li>
+</ul>
+<p><strong>Prerequisites</strong>: Notebooks 01, 06 and 08 (pipeline, ML point forecasting, backtesting).</p>
+<section id="products-are-rows-not-targets">
+<span id="1-products-are-rows-not-targets"></span><h2>1. Products are rows, not targets<a class="headerlink" href="#products-are-rows-not-targets" title="Link to this heading">#</a></h2>
+<p>Twiga’s multi-target mode models a few columns of one series jointly (for example active and reactive power). Retail demand is different: thousands of products, each a short and noisy series. Fitting one model per product wastes the patterns they share, and most products have too little history to fit anything alone.</p>
+<p>Panel mode handles this. Set <code class="docutils literal notranslate"><span class="pre">DataPipelineConfig(id_column=...)</span></code> and pass a long frame with one row per product and period. Twiga then:</p>
+<ul class="simple">
+<li><p>sorts by product and time, and builds windows inside each product only;</p></li>
+<li><p>keeps the product id on every window, so predictions come back with an <code class="docutils literal notranslate"><span class="pre">id</span></code> column;</p></li>
+<li><p>splits backtest folds by date across all products at once, so <code class="docutils literal notranslate"><span class="pre">backtesting()</span></code> works unchanged.</p></li>
+</ul>
+<p>The M5 competition (Walmart, 30,490 products) showed that one global model trained across all products beats per-product models. This notebook applies that approach to monthly data on a 500-product sample.</p>
+</section>
+<section id="setup">
+<span id="2-setup"></span><h2>2. Setup<a class="headerlink" href="#setup" title="Link to this heading">#</a></h2>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlretrieve</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">zipfile</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">clear_output</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwigaForecaster</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataPipelineConfig</span><span class="p">,</span> <span class="n">ExperimentConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_panel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">fold_stability</span><span class="p">,</span> <span class="n">hierarchical_scores</span><span class="p">,</span> <span class="n">panel_point_scores</span><span class="p">,</span> <span class="n">weighted_panel_score</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.plot.gt</span><span class="w"> </span><span class="kn">import</span> <span class="n">twiga_gt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.plot.matplot_theme</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_matlib_style</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.plot.style</span><span class="w"> </span><span class="kn">import</span> <span class="n">current</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure</span><span class="p">,</span> <span class="n">get_logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.hierarchy</span><span class="w"> </span><span class="kn">import</span> <span class="n">aggregate_panel</span><span class="p">,</span> <span class="n">align_to_level</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.baseline.naive_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">NAIVEConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.baseline.seasonal_naive_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">SEASONALNAIVEConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.ml.lightgbm_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LIGHTGBMConfig</span>
+
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
+<span class="n">configure</span><span class="p">(</span><span class="s2">"ERROR"</span><span class="p">,</span> <span class="n">capture_warnings</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">configure_matlib_style</span><span class="p">(</span><span class="n">dpi</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>  <span class="c1"># low resolution keeps the committed notebook small</span>
+<span class="n">log</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">"tutorials"</span><span class="p">)</span>
+<span class="n">COLORS</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">current</span><span class="p">()</span><span class="o">.</span><span class="n">palette</span><span class="p">[:</span><span class="mi">6</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="data-m5-sales-aggregated-to-months">
+<span id="3-data-m5-sales-aggregated-to-months"></span><h2>3. Data: M5 sales aggregated to months<a class="headerlink" href="#data-m5-sales-aggregated-to-months" title="Link to this heading">#</a></h2>
+<p>The M5 files are public. This cell downloads <a class="reference external" href="https://github.com/Nixtla/m5-forecasts">Nixtla’s mirror</a> once (50 MB, no Kaggle account needed) and caches a monthly sample:</p>
+<ol class="arabic simple">
+<li><p>Read the daily unit sales of all 30,490 item-store series.</p></li>
+<li><p>Keep 500 of them, sampled in proportion within each category and store.</p></li>
+<li><p>Sum the days into calendar months, keeping only months the data covers in full.</p></li>
+<li><p>Drop each product’s months before its first sale, when it was not on sale yet.</p></li>
+</ol>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"../data"</span><span class="p">)</span>
+<span class="n">SAMPLE</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="s2">"M5-monthly-500.parquet"</span>
+<span class="n">TAGS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"dept_id"</span><span class="p">,</span> <span class="s2">"cat_id"</span><span class="p">,</span> <span class="s2">"store_id"</span><span class="p">,</span> <span class="s2">"state_id"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_sample</span><span class="p">(</span><span class="n">n_series</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">500</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Download the M5 mirror and aggregate a stratified sample of series to calendar months."""</span>
+    <span class="n">archive</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="s2">"m5.zip"</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">archive</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">urlretrieve</span><span class="p">(</span><span class="s2">"https://github.com/Nixtla/m5-forecasts/raw/main/datasets/m5.zip"</span><span class="p">,</span> <span class="n">archive</span><span class="p">)</span>  <span class="c1"># noqa: S310</span>
+    <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">archive</span><span class="p">)</span> <span class="k">as</span> <span class="n">zf</span><span class="p">:</span>
+        <span class="n">sales</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">zf</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"sales_train_evaluation.csv"</span><span class="p">))</span>
+        <span class="n">calendar</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">zf</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"calendar.csv"</span><span class="p">),</span> <span class="n">usecols</span><span class="o">=</span><span class="p">[</span><span class="s2">"date"</span><span class="p">])</span>
+    <span class="n">sales</span> <span class="o">=</span> <span class="n">sales</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"cat_id"</span><span class="p">,</span> <span class="s2">"store_id"</span><span class="p">],</span> <span class="n">group_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span>
+        <span class="n">frac</span><span class="o">=</span><span class="n">n_series</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">sales</span><span class="p">),</span> <span class="n">random_state</span><span class="o">=</span><span class="n">seed</span>
+    <span class="p">)</span>
+    <span class="n">sales</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="n">sales</span><span class="p">[</span><span class="s2">"item_id"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"_"</span> <span class="o">+</span> <span class="n">sales</span><span class="p">[</span><span class="s2">"store_id"</span><span class="p">])</span>
+
+    <span class="n">days</span> <span class="o">=</span> <span class="p">[</span><span class="n">column</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">sales</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"d_"</span><span class="p">)]</span>
+    <span class="n">months</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">calendar</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">days</span><span class="p">)])</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">to_period</span><span class="p">(</span><span class="s2">"M"</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+    <span class="n">full</span> <span class="o">=</span> <span class="p">[</span><span class="n">month</span> <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="n">pd</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">months</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="n">months</span> <span class="o">==</span> <span class="n">month</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">==</span> <span class="n">month</span><span class="o">.</span><span class="n">days_in_month</span><span class="p">]</span>
+    <span class="n">totals</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="p">{</span><span class="n">month</span><span class="o">.</span><span class="n">to_timestamp</span><span class="p">():</span> <span class="n">sales</span><span class="p">[</span><span class="n">days</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()[:,</span> <span class="n">months</span> <span class="o">==</span> <span class="n">month</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">month</span> <span class="ow">in</span> <span class="n">full</span><span class="p">},</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">sales</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">panel</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">sales</span><span class="p">[[</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"item_id"</span><span class="p">,</span> <span class="o">*</span><span class="n">TAGS</span><span class="p">]],</span> <span class="n">totals</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">melt</span><span class="p">(</span>
+        <span class="n">id_vars</span><span class="o">=</span><span class="p">[</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"item_id"</span><span class="p">,</span> <span class="o">*</span><span class="n">TAGS</span><span class="p">],</span> <span class="n">var_name</span><span class="o">=</span><span class="s2">"timestamp"</span><span class="p">,</span> <span class="n">value_name</span><span class="o">=</span><span class="s2">"sales"</span>
+    <span class="p">)</span>
+    <span class="n">panel</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">panel</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">])</span>
+    <span class="n">panel</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">sort_values</span><span class="p">([</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"timestamp"</span><span class="p">])</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">panel</span><span class="p">[</span><span class="n">panel</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)[</span><span class="s2">"sales"</span><span class="p">]</span><span class="o">.</span><span class="n">cumsum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="ow">not</span> <span class="n">SAMPLE</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">DATA</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">build_sample</span><span class="p">()</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">SAMPLE</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">panel</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">SAMPLE</span><span class="p">)</span>
+<span class="n">twiga_gt</span><span class="p">(</span><span class="n">panel</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="cipcshkbqt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#cipcshkbqt table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#cipcshkbqt thead, #cipcshkbqt tbody, #cipcshkbqt tfoot, #cipcshkbqt tr, #cipcshkbqt td, #cipcshkbqt th { border-style: none !important; }
+#cipcshkbqt tr { background-color: transparent !important; }
+#cipcshkbqt p { margin: 0 !important; padding: 0 !important; }
+ #cipcshkbqt .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #cipcshkbqt .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #cipcshkbqt .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #cipcshkbqt .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #cipcshkbqt .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #cipcshkbqt .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #cipcshkbqt .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #cipcshkbqt .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #cipcshkbqt .gt_spanner_row { border-bottom-style: hidden !important; }
+ #cipcshkbqt .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #cipcshkbqt .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #cipcshkbqt .gt_from_md> :first-child { margin-top: 0 !important; }
+ #cipcshkbqt .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #cipcshkbqt .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #cipcshkbqt .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #cipcshkbqt .gt_indent_1 { text-indent: 5px !important; }
+ #cipcshkbqt .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #cipcshkbqt .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #cipcshkbqt .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #cipcshkbqt .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #cipcshkbqt .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #cipcshkbqt .gt_row_group_first td { border-top-width: 2px !important; }
+ #cipcshkbqt .gt_row_group_first th { border-top-width: 2px !important; }
+ #cipcshkbqt .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }
+ #cipcshkbqt .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }
+ #cipcshkbqt .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #cipcshkbqt .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #cipcshkbqt .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #cipcshkbqt .gt_left { text-align: left !important; }
+ #cipcshkbqt .gt_center { text-align: center !important; }
+ #cipcshkbqt .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #cipcshkbqt .gt_font_normal { font-weight: normal !important; }
+ #cipcshkbqt .gt_font_bold { font-weight: bold !important; }
+ #cipcshkbqt .gt_font_italic { font-style: italic !important; }
+ #cipcshkbqt .gt_super { font-size: 65% !important; }
+ #cipcshkbqt .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #cipcshkbqt .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #cipcshkbqt .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #cipcshkbqt .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #cipcshkbqt .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="id">id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="item_id">item_id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="dept_id">dept_id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="cat_id">cat_id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="store_id">store_id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="state_id">state_id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="timestamp">timestamp</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="sales">sales</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td headers="item_id" class="gt_row gt_left">FOODS_1_018</td>
+    <td headers="dept_id" class="gt_row gt_left">FOODS_1</td>
+    <td headers="cat_id" class="gt_row gt_left">FOODS</td>
+    <td headers="store_id" class="gt_row gt_left">CA_4</td>
+    <td headers="state_id" class="gt_row gt_left">CA</td>
+    <td headers="timestamp" class="gt_row gt_right">2011-02-01 00:00:00</td>
+    <td headers="sales" class="gt_row gt_right">39</td>
+  </tr>
+  <tr>
+    <td style="background-color: #F8FAFC;" headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td style="background-color: #F8FAFC;" headers="item_id" class="gt_row gt_left">FOODS_1_018</td>
+    <td style="background-color: #F8FAFC;" headers="dept_id" class="gt_row gt_left">FOODS_1</td>
+    <td style="background-color: #F8FAFC;" headers="cat_id" class="gt_row gt_left">FOODS</td>
+    <td style="background-color: #F8FAFC;" headers="store_id" class="gt_row gt_left">CA_4</td>
+    <td style="background-color: #F8FAFC;" headers="state_id" class="gt_row gt_left">CA</td>
+    <td style="background-color: #F8FAFC;" headers="timestamp" class="gt_row gt_right">2011-03-01 00:00:00</td>
+    <td style="background-color: #F8FAFC;" headers="sales" class="gt_row gt_right">113</td>
+  </tr>
+  <tr>
+    <td headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td headers="item_id" class="gt_row gt_left">FOODS_1_018</td>
+    <td headers="dept_id" class="gt_row gt_left">FOODS_1</td>
+    <td headers="cat_id" class="gt_row gt_left">FOODS</td>
+    <td headers="store_id" class="gt_row gt_left">CA_4</td>
+    <td headers="state_id" class="gt_row gt_left">CA</td>
+    <td headers="timestamp" class="gt_row gt_right">2011-04-01 00:00:00</td>
+    <td headers="sales" class="gt_row gt_right">72</td>
+  </tr>
+  <tr>
+    <td style="background-color: #F8FAFC;" headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td style="background-color: #F8FAFC;" headers="item_id" class="gt_row gt_left">FOODS_1_018</td>
+    <td style="background-color: #F8FAFC;" headers="dept_id" class="gt_row gt_left">FOODS_1</td>
+    <td style="background-color: #F8FAFC;" headers="cat_id" class="gt_row gt_left">FOODS</td>
+    <td style="background-color: #F8FAFC;" headers="store_id" class="gt_row gt_left">CA_4</td>
+    <td style="background-color: #F8FAFC;" headers="state_id" class="gt_row gt_left">CA</td>
+    <td style="background-color: #F8FAFC;" headers="timestamp" class="gt_row gt_right">2011-05-01 00:00:00</td>
+    <td style="background-color: #F8FAFC;" headers="sales" class="gt_row gt_right">41</td>
+  </tr>
+  <tr>
+    <td headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td headers="item_id" class="gt_row gt_left">FOODS_1_018</td>
+    <td headers="dept_id" class="gt_row gt_left">FOODS_1</td>
+    <td headers="cat_id" class="gt_row gt_left">FOODS</td>
+    <td headers="store_id" class="gt_row gt_left">CA_4</td>
+    <td headers="state_id" class="gt_row gt_left">CA</td>
+    <td headers="timestamp" class="gt_row gt_right">2011-06-01 00:00:00</td>
+    <td headers="sales" class="gt_row gt_right">32</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">validate_panel</span></code> summarises the panel before any model sees it: how many series, how long they are, and whether any have gaps or duplicate timestamps. Series shorter than one window (24 months of context plus 6 to forecast) are skipped by the forecaster, so it is worth knowing how many there are.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">LOOKBACK</span><span class="p">,</span> <span class="n">HORIZON</span> <span class="o">=</span> <span class="mi">24</span><span class="p">,</span> <span class="mi">6</span>
+<span class="n">summary</span> <span class="o">=</span> <span class="n">validate_panel</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"1MS"</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="n">LOOKBACK</span> <span class="o">+</span> <span class="n">HORIZON</span><span class="p">)</span>
+<span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">color</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">COLORS</span><span class="p">,</span> <span class="n">panel</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"cat_id"</span><span class="p">),</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">totals</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"timestamp"</span><span class="p">)[</span><span class="s2">"sales"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">totals</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">totals</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Monthly sales per category (sample)"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"units"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">examples</span> <span class="o">=</span> <span class="n">panel</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">()</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">color</span><span class="p">,</span> <span class="n">product</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">COLORS</span><span class="p">[:</span><span class="mi">4</span><span class="p">],</span> <span class="n">examples</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">panel</span><span class="p">[</span><span class="n">panel</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">==</span> <span class="n">product</span><span class="p">]</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">],</span> <span class="n">rows</span><span class="p">[</span><span class="s2">"sales"</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">product</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Four products"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"units"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/d4046fb0bec08ee43178448b58f0822606f1c784065b70550552eaa001947f6f.svg" src="../../_images/d4046fb0bec08ee43178448b58f0822606f1c784065b70550552eaa001947f6f.svg" />
+</div>
+</div>
+<p>The category totals are smooth and trending, while individual products are noisy, differ by orders of magnitude, and start at different dates. A global model has to cope with all of them at once.</p>
+</section>
+<section id="configure-the-panel">
+<span id="4-configure-the-panel"></span><h2>4. Configure the panel<a class="headerlink" href="#configure-the-panel" title="Link to this heading">#</a></h2>
+<p>Four settings turn a single-series pipeline into a panel pipeline:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">id_column=&quot;id&quot;</span></code> switches panel mode on.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target_scaling=&quot;local&quot;</span></code> divides each window by its own mean absolute sales over the lookback, and multiplies the forecast back. A product selling 5 units a month and one selling 5,000 then look alike to the model. A global scaler would let the large products dominate.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">local_scale_floor=5.0</span></code> floors that scale at about one sale a week. Without it, a window whose lookback is nearly all zeros (a launch, an intermittent item) is divided by almost nothing, and its horizon becomes a very large scaled target that the squared-error fit chases.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">static_features</span></code> adds attributes that do not change over time (department, category, store, state) as model inputs, so the model can learn what is common to a store or category.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">data_config</span> <span class="o">=</span> <span class="n">DataPipelineConfig</span><span class="p">(</span>
+    <span class="n">target_feature</span><span class="o">=</span><span class="s2">"sales"</span><span class="p">,</span>
+    <span class="n">period</span><span class="o">=</span><span class="s2">"1MS"</span><span class="p">,</span>
+    <span class="n">lookback_window_size</span><span class="o">=</span><span class="n">LOOKBACK</span><span class="p">,</span>
+    <span class="n">forecast_horizon</span><span class="o">=</span><span class="n">HORIZON</span><span class="p">,</span>
+    <span class="n">id_column</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span>
+    <span class="n">static_features</span><span class="o">=</span><span class="n">TAGS</span><span class="p">,</span>
+    <span class="n">calendar_features</span><span class="o">=</span><span class="p">[</span><span class="s2">"month_sin"</span><span class="p">,</span> <span class="s2">"month_cos"</span><span class="p">],</span>
+    <span class="n">target_scaler</span><span class="o">=</span><span class="s2">"passthrough"</span><span class="p">,</span>
+    <span class="n">target_scaling</span><span class="o">=</span><span class="s2">"local"</span><span class="p">,</span>
+    <span class="n">local_scale_floor</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">cv_config</span> <span class="o">=</span> <span class="n">ExperimentConfig</span><span class="p">(</span>
+    <span class="n">project_name</span><span class="o">=</span><span class="s2">"twiga-tutorials"</span><span class="p">,</span>
+    <span class="n">split_freq</span><span class="o">=</span><span class="s2">"months"</span><span class="p">,</span>
+    <span class="n">test_size</span><span class="o">=</span><span class="n">HORIZON</span><span class="p">,</span>
+    <span class="n">num_splits</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">window</span><span class="o">=</span><span class="s2">"expanding"</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="s2">"mae"</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="backtest-a-global-model-against-naive-baselines">
+<span id="5-backtest-a-global-model-against-naive-baselines"></span><h2>5. Backtest a global model against naive baselines<a class="headerlink" href="#backtest-a-global-model-against-naive-baselines" title="Link to this heading">#</a></h2>
+<p>Three expanding folds, each forecasting the next 6 months of every product. The models:</p>
+<ul class="simple">
+<li><p><strong>LightGBM</strong>: one model trained on windows from all 500 products.</p></li>
+<li><p><strong>Naive</strong> (last month repeated) and <strong>seasonal naive</strong> (same month last year): the floor every model has to beat.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">models</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">LIGHTGBMConfig</span><span class="p">(</span><span class="n">n_estimators</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">learning_rate</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">num_leaves</span><span class="o">=</span><span class="mi">63</span><span class="p">),</span>
+    <span class="n">NAIVEConfig</span><span class="p">(</span><span class="n">strategy</span><span class="o">=</span><span class="s2">"window_last"</span><span class="p">),</span>
+    <span class="n">SEASONALNAIVEConfig</span><span class="p">(</span><span class="n">period</span><span class="o">=</span><span class="mi">12</span><span class="p">),</span>
+<span class="p">]</span>
+<span class="n">forecaster</span> <span class="o">=</span> <span class="n">TwigaForecaster</span><span class="p">(</span><span class="n">data_config</span><span class="p">,</span> <span class="n">models</span><span class="p">,</span> <span class="n">cv_config</span><span class="p">)</span>
+<span class="n">predictions</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">forecaster</span><span class="o">.</span><span class="n">backtesting</span><span class="p">(</span><span class="n">panel</span><span class="p">[[</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"sales"</span><span class="p">,</span> <span class="o">*</span><span class="n">TAGS</span><span class="p">]],</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">clear_output</span><span class="p">()</span>
+<span class="n">twiga_gt</span><span class="p">(</span><span class="n">predictions</span><span class="p">[[</span><span class="s2">"Model"</span><span class="p">,</span> <span class="s2">"Folds"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"Actual"</span><span class="p">,</span> <span class="s2">"forecast"</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="ffaqexmwys" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#ffaqexmwys table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#ffaqexmwys thead, #ffaqexmwys tbody, #ffaqexmwys tfoot, #ffaqexmwys tr, #ffaqexmwys td, #ffaqexmwys th { border-style: none !important; }
+#ffaqexmwys tr { background-color: transparent !important; }
+#ffaqexmwys p { margin: 0 !important; padding: 0 !important; }
+ #ffaqexmwys .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #ffaqexmwys .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #ffaqexmwys .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #ffaqexmwys .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #ffaqexmwys .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #ffaqexmwys .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #ffaqexmwys .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #ffaqexmwys .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #ffaqexmwys .gt_spanner_row { border-bottom-style: hidden !important; }
+ #ffaqexmwys .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #ffaqexmwys .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #ffaqexmwys .gt_from_md> :first-child { margin-top: 0 !important; }
+ #ffaqexmwys .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #ffaqexmwys .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #ffaqexmwys .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ffaqexmwys .gt_indent_1 { text-indent: 5px !important; }
+ #ffaqexmwys .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #ffaqexmwys .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #ffaqexmwys .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #ffaqexmwys .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #ffaqexmwys .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #ffaqexmwys .gt_row_group_first td { border-top-width: 2px !important; }
+ #ffaqexmwys .gt_row_group_first th { border-top-width: 2px !important; }
+ #ffaqexmwys .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }
+ #ffaqexmwys .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }
+ #ffaqexmwys .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ffaqexmwys .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ffaqexmwys .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #ffaqexmwys .gt_left { text-align: left !important; }
+ #ffaqexmwys .gt_center { text-align: center !important; }
+ #ffaqexmwys .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #ffaqexmwys .gt_font_normal { font-weight: normal !important; }
+ #ffaqexmwys .gt_font_bold { font-weight: bold !important; }
+ #ffaqexmwys .gt_font_italic { font-style: italic !important; }
+ #ffaqexmwys .gt_super { font-size: 65% !important; }
+ #ffaqexmwys .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ffaqexmwys .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #ffaqexmwys .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #ffaqexmwys .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #ffaqexmwys .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="Model">Model</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="Folds">Folds</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="id">id</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="timestamp">timestamp</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="Actual">Actual</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="forecast">forecast</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td headers="Model" class="gt_row gt_left">LIGHTGBM</td>
+    <td headers="Folds" class="gt_row gt_right">1</td>
+    <td headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td headers="timestamp" class="gt_row gt_right">2014-10-01 00:00:00+00:00</td>
+    <td headers="Actual" class="gt_row gt_right">224.000</td>
+    <td headers="forecast" class="gt_row gt_right">153.464</td>
+  </tr>
+  <tr>
+    <td style="background-color: #F8FAFC;" headers="Model" class="gt_row gt_left">LIGHTGBM</td>
+    <td style="background-color: #F8FAFC;" headers="Folds" class="gt_row gt_right">1</td>
+    <td style="background-color: #F8FAFC;" headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td style="background-color: #F8FAFC;" headers="timestamp" class="gt_row gt_right">2014-11-01 00:00:00+00:00</td>
+    <td style="background-color: #F8FAFC;" headers="Actual" class="gt_row gt_right">123.000</td>
+    <td style="background-color: #F8FAFC;" headers="forecast" class="gt_row gt_right">157.825</td>
+  </tr>
+  <tr>
+    <td headers="Model" class="gt_row gt_left">LIGHTGBM</td>
+    <td headers="Folds" class="gt_row gt_right">1</td>
+    <td headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td headers="timestamp" class="gt_row gt_right">2014-12-01 00:00:00+00:00</td>
+    <td headers="Actual" class="gt_row gt_right">167.000</td>
+    <td headers="forecast" class="gt_row gt_right">151.917</td>
+  </tr>
+  <tr>
+    <td style="background-color: #F8FAFC;" headers="Model" class="gt_row gt_left">LIGHTGBM</td>
+    <td style="background-color: #F8FAFC;" headers="Folds" class="gt_row gt_right">1</td>
+    <td style="background-color: #F8FAFC;" headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td style="background-color: #F8FAFC;" headers="timestamp" class="gt_row gt_right">2015-01-01 00:00:00+00:00</td>
+    <td style="background-color: #F8FAFC;" headers="Actual" class="gt_row gt_right">153.000</td>
+    <td style="background-color: #F8FAFC;" headers="forecast" class="gt_row gt_right">126.050</td>
+  </tr>
+  <tr>
+    <td headers="Model" class="gt_row gt_left">LIGHTGBM</td>
+    <td headers="Folds" class="gt_row gt_right">1</td>
+    <td headers="id" class="gt_row gt_left">FOODS_1_018_CA_4</td>
+    <td headers="timestamp" class="gt_row gt_right">2015-02-01 00:00:00+00:00</td>
+    <td headers="Actual" class="gt_row gt_right">141.000</td>
+    <td headers="forecast" class="gt_row gt_right">127.000</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div></div>
+</div>
+</section>
+<section id="score-like-m5">
+<span id="6-score-like-m5"></span><h2>6. Score like M5<a class="headerlink" href="#score-like-m5" title="Link to this heading">#</a></h2>
+<p>Plain MAE or RMSE across products is dominated by the best sellers, and a percentage error explodes on near-zero months. M5 used two ideas instead, both in <code class="docutils literal notranslate"><span class="pre">twiga.core.metrics</span></code>:</p>
+<ul class="simple">
+<li><p><strong>RMSSE</strong> scales each product’s RMSE by the in-sample RMSE of a one-step naive forecast on that product’s own history. Below 1 means better than that naive forecast; every product is on the same footing.</p></li>
+<li><p><strong>WRMSSE</strong> averages RMSSE with weights proportional to each product’s recent sales (M5 used revenue; with prices available, pass <code class="docutils literal notranslate"><span class="pre">value_column</span></code>). Products that matter more to the business count more.</p></li>
+</ul>
+<p>Scores are recomputed per fold from the history before that fold’s origin, so nothing leaks from the test months.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">per_series</span> <span class="o">=</span> <span class="n">panel_point_scores</span><span class="p">(</span><span class="n">predictions</span><span class="p">,</span> <span class="n">panel</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="s2">"sales"</span><span class="p">,</span> <span class="n">weight_window</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">bottom</span> <span class="o">=</span> <span class="n">weighted_panel_score</span><span class="p">(</span><span class="n">per_series</span><span class="p">)</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"wrmsse"</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span>
+<span class="n">twiga_gt</span><span class="p">(</span><span class="n">fold_stability</span><span class="p">(</span><span class="n">bottom</span><span class="p">,</span> <span class="s2">"wrmsse"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="drefoktzyl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#drefoktzyl table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#drefoktzyl thead, #drefoktzyl tbody, #drefoktzyl tfoot, #drefoktzyl tr, #drefoktzyl td, #drefoktzyl th { border-style: none !important; }
+#drefoktzyl tr { background-color: transparent !important; }
+#drefoktzyl p { margin: 0 !important; padding: 0 !important; }
+ #drefoktzyl .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #drefoktzyl .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #drefoktzyl .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #drefoktzyl .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #drefoktzyl .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #drefoktzyl .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #drefoktzyl .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #drefoktzyl .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #drefoktzyl .gt_spanner_row { border-bottom-style: hidden !important; }
+ #drefoktzyl .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #drefoktzyl .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #drefoktzyl .gt_from_md> :first-child { margin-top: 0 !important; }
+ #drefoktzyl .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #drefoktzyl .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #drefoktzyl .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #drefoktzyl .gt_indent_1 { text-indent: 5px !important; }
+ #drefoktzyl .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #drefoktzyl .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #drefoktzyl .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #drefoktzyl .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #drefoktzyl .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #drefoktzyl .gt_row_group_first td { border-top-width: 2px !important; }
+ #drefoktzyl .gt_row_group_first th { border-top-width: 2px !important; }
+ #drefoktzyl .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }
+ #drefoktzyl .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }
+ #drefoktzyl .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #drefoktzyl .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #drefoktzyl .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #drefoktzyl .gt_left { text-align: left !important; }
+ #drefoktzyl .gt_center { text-align: center !important; }
+ #drefoktzyl .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #drefoktzyl .gt_font_normal { font-weight: normal !important; }
+ #drefoktzyl .gt_font_bold { font-weight: bold !important; }
+ #drefoktzyl .gt_font_italic { font-style: italic !important; }
+ #drefoktzyl .gt_super { font-size: 65% !important; }
+ #drefoktzyl .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #drefoktzyl .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #drefoktzyl .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #drefoktzyl .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #drefoktzyl .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="mean">mean</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="std">std</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="n_folds">n_folds</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">LIGHTGBM</th>
+    <td headers="stub-1 mean" class="gt_row gt_right">0.969</td>
+    <td headers="stub-1 std" class="gt_row gt_right">0.036</td>
+    <td headers="stub-1 n_folds" class="gt_row gt_right">3</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">NAIVE</th>
+    <td style="background-color: #F8FAFC;" headers="stub-2 mean" class="gt_row gt_right">1.030</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 std" class="gt_row gt_right">0.038</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 n_folds" class="gt_row gt_right">3</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">SEASONAL_NAIVE</th>
+    <td headers="stub-3 mean" class="gt_row gt_right">1.284</td>
+    <td headers="stub-3 std" class="gt_row gt_right">0.040</td>
+    <td headers="stub-3 n_folds" class="gt_row gt_right">3</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div></div>
+</div>
+<section id="scores-at-aggregated-levels">
+<h3>Scores at aggregated levels<a class="headerlink" href="#scores-at-aggregated-levels" title="Link to this heading">#</a></h3>
+<p>A retailer plans stores and departments as well as products. <code class="docutils literal notranslate"><span class="pre">hierarchical_scores</span></code> sums the product forecasts and actuals up each level of the hierarchy and scores them there. The M5 score was the mean over 12 such levels; here are five.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">LEVELS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"1 total"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"3 store"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"store_id"</span><span class="p">],</span>
+    <span class="s2">"4 category"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"cat_id"</span><span class="p">],</span>
+    <span class="s2">"9 store-department"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"store_id"</span><span class="p">,</span> <span class="s2">"dept_id"</span><span class="p">],</span>
+    <span class="s2">"12 item-store"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="n">tags</span> <span class="o">=</span> <span class="n">panel</span><span class="p">[[</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"item_id"</span><span class="p">,</span> <span class="o">*</span><span class="n">TAGS</span><span class="p">]]</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">level_scores</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""WRMSSE per hierarchy level and model, mean over folds."""</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">hierarchical_scores</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">panel</span><span class="p">,</span> <span class="n">tags</span><span class="p">,</span> <span class="n">LEVELS</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="s2">"sales"</span><span class="p">,</span> <span class="n">weight_window</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">pivot_table</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s2">"level"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="s2">"Model"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"wrmsse"</span><span class="p">,</span> <span class="n">aggfunc</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">table</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="nb">sorted</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">]))]</span>
+
+
+<span class="n">twiga_gt</span><span class="p">(</span><span class="n">level_scores</span><span class="p">(</span><span class="n">predictions</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="ptbypetylv" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#ptbypetylv table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#ptbypetylv thead, #ptbypetylv tbody, #ptbypetylv tfoot, #ptbypetylv tr, #ptbypetylv td, #ptbypetylv th { border-style: none !important; }
+#ptbypetylv tr { background-color: transparent !important; }
+#ptbypetylv p { margin: 0 !important; padding: 0 !important; }
+ #ptbypetylv .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #ptbypetylv .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #ptbypetylv .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #ptbypetylv .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #ptbypetylv .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #ptbypetylv .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #ptbypetylv .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #ptbypetylv .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #ptbypetylv .gt_spanner_row { border-bottom-style: hidden !important; }
+ #ptbypetylv .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #ptbypetylv .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #ptbypetylv .gt_from_md> :first-child { margin-top: 0 !important; }
+ #ptbypetylv .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #ptbypetylv .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #ptbypetylv .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ptbypetylv .gt_indent_1 { text-indent: 5px !important; }
+ #ptbypetylv .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #ptbypetylv .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #ptbypetylv .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #ptbypetylv .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #ptbypetylv .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #ptbypetylv .gt_row_group_first td { border-top-width: 2px !important; }
+ #ptbypetylv .gt_row_group_first th { border-top-width: 2px !important; }
+ #ptbypetylv .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }
+ #ptbypetylv .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }
+ #ptbypetylv .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ptbypetylv .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ptbypetylv .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #ptbypetylv .gt_left { text-align: left !important; }
+ #ptbypetylv .gt_center { text-align: center !important; }
+ #ptbypetylv .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #ptbypetylv .gt_font_normal { font-weight: normal !important; }
+ #ptbypetylv .gt_font_bold { font-weight: bold !important; }
+ #ptbypetylv .gt_font_italic { font-style: italic !important; }
+ #ptbypetylv .gt_super { font-size: 65% !important; }
+ #ptbypetylv .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #ptbypetylv .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #ptbypetylv .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #ptbypetylv .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #ptbypetylv .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="LIGHTGBM">LIGHTGBM</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="NAIVE">NAIVE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="SEASONAL_NAIVE">SEASONAL_NAIVE</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">1 total</th>
+    <td headers="stub-1 LIGHTGBM" class="gt_row gt_right">1.101</td>
+    <td headers="stub-1 NAIVE" class="gt_row gt_right">1.063</td>
+    <td headers="stub-1 SEASONAL_NAIVE" class="gt_row gt_right">1.361</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">3 store</th>
+    <td style="background-color: #F8FAFC;" headers="stub-2 LIGHTGBM" class="gt_row gt_right">0.984</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 NAIVE" class="gt_row gt_right">1.177</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 SEASONAL_NAIVE" class="gt_row gt_right">1.312</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">4 category</th>
+    <td headers="stub-3 LIGHTGBM" class="gt_row gt_right">1.038</td>
+    <td headers="stub-3 NAIVE" class="gt_row gt_right">1.046</td>
+    <td headers="stub-3 SEASONAL_NAIVE" class="gt_row gt_right">1.199</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-4" class="gt_row gt_left gt_stub">9 store-department</th>
+    <td style="background-color: #F8FAFC;" headers="stub-4 LIGHTGBM" class="gt_row gt_right">0.984</td>
+    <td style="background-color: #F8FAFC;" headers="stub-4 NAIVE" class="gt_row gt_right">1.042</td>
+    <td style="background-color: #F8FAFC;" headers="stub-4 SEASONAL_NAIVE" class="gt_row gt_right">1.266</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-5" class="gt_row gt_left gt_stub">12 item-store</th>
+    <td headers="stub-5 LIGHTGBM" class="gt_row gt_right">0.969</td>
+    <td headers="stub-5 NAIVE" class="gt_row gt_right">1.030</td>
+    <td headers="stub-5 SEASONAL_NAIVE" class="gt_row gt_right">1.284</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div></div>
+</div>
+<p>LightGBM is the best model at the product level and at most aggregated levels, but not at the total, where it falls behind naive. Errors that are independent across products cancel when products are summed; errors that share a sign do not. The bias of the summed forecast shows which kind LightGBM makes:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">totals</span> <span class="o">=</span> <span class="n">predictions</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"Model"</span><span class="p">,</span> <span class="s2">"Folds"</span><span class="p">])[[</span><span class="s2">"forecast"</span><span class="p">,</span> <span class="s2">"Actual"</span><span class="p">]]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span>
+<span class="n">totals</span><span class="p">[</span><span class="s2">"bias"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="p">(</span><span class="n">totals</span><span class="p">[</span><span class="s2">"forecast"</span><span class="p">]</span> <span class="o">/</span> <span class="n">totals</span><span class="p">[</span><span class="s2">"Actual"</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">twiga_gt</span><span class="p">(</span><span class="n">totals</span><span class="o">.</span><span class="n">pivot_table</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s2">"Model"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="s2">"Folds"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"bias"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">add_prefix</span><span class="p">(</span><span class="s2">"bias </span><span class="si">% f</span><span class="s2">old "</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="tykhobjvew" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#tykhobjvew table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#tykhobjvew thead, #tykhobjvew tbody, #tykhobjvew tfoot, #tykhobjvew tr, #tykhobjvew td, #tykhobjvew th { border-style: none !important; }
+#tykhobjvew tr { background-color: transparent !important; }
+#tykhobjvew p { margin: 0 !important; padding: 0 !important; }
+ #tykhobjvew .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #tykhobjvew .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #tykhobjvew .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #tykhobjvew .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #tykhobjvew .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #tykhobjvew .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #tykhobjvew .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #tykhobjvew .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #tykhobjvew .gt_spanner_row { border-bottom-style: hidden !important; }
+ #tykhobjvew .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #tykhobjvew .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #tykhobjvew .gt_from_md> :first-child { margin-top: 0 !important; }
+ #tykhobjvew .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #tykhobjvew .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #tykhobjvew .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #tykhobjvew .gt_indent_1 { text-indent: 5px !important; }
+ #tykhobjvew .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #tykhobjvew .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #tykhobjvew .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #tykhobjvew .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #tykhobjvew .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #tykhobjvew .gt_row_group_first td { border-top-width: 2px !important; }
+ #tykhobjvew .gt_row_group_first th { border-top-width: 2px !important; }
+ #tykhobjvew .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }
+ #tykhobjvew .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }
+ #tykhobjvew .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #tykhobjvew .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #tykhobjvew .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #tykhobjvew .gt_left { text-align: left !important; }
+ #tykhobjvew .gt_center { text-align: center !important; }
+ #tykhobjvew .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #tykhobjvew .gt_font_normal { font-weight: normal !important; }
+ #tykhobjvew .gt_font_bold { font-weight: bold !important; }
+ #tykhobjvew .gt_font_italic { font-style: italic !important; }
+ #tykhobjvew .gt_super { font-size: 65% !important; }
+ #tykhobjvew .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #tykhobjvew .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #tykhobjvew .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #tykhobjvew .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #tykhobjvew .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="bias-fold-1">bias % fold 1</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="bias-fold-2">bias % fold 2</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="bias-fold-3">bias % fold 3</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">LIGHTGBM</th>
+    <td headers="stub-1 bias-fold-1" class="gt_row gt_right">3.572</td>
+    <td headers="stub-1 bias-fold-2" class="gt_row gt_right">−4.653</td>
+    <td headers="stub-1 bias-fold-3" class="gt_row gt_right">−6.317</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">NAIVE</th>
+    <td style="background-color: #F8FAFC;" headers="stub-2 bias-fold-1" class="gt_row gt_right">3.993</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 bias-fold-2" class="gt_row gt_right">−4.839</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 bias-fold-3" class="gt_row gt_right">−0.523</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">SEASONAL_NAIVE</th>
+    <td headers="stub-3 bias-fold-1" class="gt_row gt_right">12.506</td>
+    <td headers="stub-3 bias-fold-2" class="gt_row gt_right">3.438</td>
+    <td headers="stub-3 bias-fold-3" class="gt_row gt_right">−3.319</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div></div>
+</div>
+<p>Each window is scaled by its own recent level and no input carries the trend, so when sales move the model misses the move for every product a little, in the same direction. On all 30,490 series this shared bias made LightGBM the worst non-seasonal model at every aggregated level, despite being the best at the product level.</p>
+</section>
+</section>
+<section id="align-product-forecasts-to-an-aggregated-forecast">
+<span id="7-align-product-forecasts-to-an-aggregated-forecast"></span><h2>7. Align product forecasts to an aggregated forecast<a class="headerlink" href="#align-product-forecasts-to-an-aggregated-forecast" title="Link to this heading">#</a></h2>
+<p>The 2nd and 5th M5 entries fixed this shared bias top-down:</p>
+<ol class="arabic simple">
+<li><p>Sum the products to a level.</p></li>
+<li><p>Forecast that small, smooth panel directly.</p></li>
+<li><p>Rescale each product’s forecast so each group sums to the level forecast.</p></li>
+</ol>
+<p>Each product keeps its share of its group; the group’s level and trend come from the aggregate forecast. <code class="docutils literal notranslate"><span class="pre">aggregate_panel</span></code> does step 1 and <code class="docutils literal notranslate"><span class="pre">align_to_level</span></code> step 3. Pick the level where the reference forecast beats the summed product forecasts. On this sample that is the total, so the reference is a naive forecast of total sales.</p>
+<p>The level forecast must cover exactly the products that have product forecasts in each fold. That set grows across folds as products become long enough for a window, so the level backtest runs once per fold.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">LEVEL</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># the grand total; ["store_id", "dept_id"] would align each store-department</span>
+<span class="n">level_config</span> <span class="o">=</span> <span class="n">data_config</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"id_column"</span><span class="p">:</span> <span class="s2">"series"</span><span class="p">,</span> <span class="s2">"static_features"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})</span>
+
+<span class="n">reference</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">fold</span><span class="p">,</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">predictions</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"Folds"</span><span class="p">):</span>
+    <span class="n">subset</span> <span class="o">=</span> <span class="n">panel</span><span class="p">[</span><span class="n">panel</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())]</span>
+    <span class="n">aggregated</span> <span class="o">=</span> <span class="n">aggregate_panel</span><span class="p">(</span><span class="n">subset</span><span class="p">,</span> <span class="n">LEVEL</span><span class="p">,</span> <span class="p">[</span><span class="s2">"sales"</span><span class="p">],</span> <span class="n">id_column</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">key_column</span><span class="o">=</span><span class="s2">"series"</span><span class="p">)</span>
+    <span class="n">level_forecaster</span> <span class="o">=</span> <span class="n">TwigaForecaster</span><span class="p">(</span><span class="n">level_config</span><span class="p">,</span> <span class="p">[</span><span class="n">NAIVEConfig</span><span class="p">(</span><span class="n">strategy</span><span class="o">=</span><span class="s2">"window_last"</span><span class="p">)],</span> <span class="n">cv_config</span><span class="p">)</span>
+    <span class="n">level_predictions</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">level_forecaster</span><span class="o">.</span><span class="n">backtesting</span><span class="p">(</span><span class="n">aggregated</span><span class="p">[[</span><span class="s2">"series"</span><span class="p">,</span> <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"sales"</span><span class="p">]],</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">reference</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">level_predictions</span><span class="p">[</span><span class="n">level_predictions</span><span class="p">[</span><span class="s2">"Folds"</span><span class="p">]</span> <span class="o">==</span> <span class="n">fold</span><span class="p">])</span>
+<span class="n">reference</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)[[</span><span class="s2">"series"</span><span class="p">,</span> <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"forecast"</span><span class="p">,</span> <span class="s2">"Folds"</span><span class="p">]]</span>
+
+<span class="n">aligned</span> <span class="o">=</span> <span class="n">align_to_level</span><span class="p">(</span>
+    <span class="n">predictions</span><span class="p">[</span><span class="n">predictions</span><span class="p">[</span><span class="s2">"Model"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"LIGHTGBM"</span><span class="p">],</span>
+    <span class="n">reference</span><span class="p">,</span>
+    <span class="n">LEVEL</span><span class="p">,</span>
+    <span class="n">id_column</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span>
+    <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span>
+    <span class="n">group_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"Folds"</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">aligned</span> <span class="o">=</span> <span class="n">aligned</span><span class="p">[</span><span class="n">predictions</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">Model</span><span class="o">=</span><span class="s2">"LIGHTGBM+ALIGN"</span><span class="p">)</span>
+<span class="n">clear_output</span><span class="p">()</span>
+<span class="n">twiga_gt</span><span class="p">(</span><span class="n">level_scores</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">predictions</span><span class="p">,</span> <span class="n">aligned</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div id="dkxrdajlzt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;">
+<style>
+#dkxrdajlzt table {
+          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#dkxrdajlzt thead, #dkxrdajlzt tbody, #dkxrdajlzt tfoot, #dkxrdajlzt tr, #dkxrdajlzt td, #dkxrdajlzt th { border-style: none !important; }
+#dkxrdajlzt tr { background-color: transparent !important; }
+#dkxrdajlzt p { margin: 0 !important; padding: 0 !important; }
+ #dkxrdajlzt .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }
+ #dkxrdajlzt .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }
+ #dkxrdajlzt .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }
+ #dkxrdajlzt .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }
+ #dkxrdajlzt .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+ #dkxrdajlzt .gt_column_spanner_outer:first-child { padding-left: 0 !important; }
+ #dkxrdajlzt .gt_column_spanner_outer:last-child { padding-right: 0 !important; }
+ #dkxrdajlzt .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }
+ #dkxrdajlzt .gt_spanner_row { border-bottom-style: hidden !important; }
+ #dkxrdajlzt .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }
+ #dkxrdajlzt .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }
+ #dkxrdajlzt .gt_from_md> :first-child { margin-top: 0 !important; }
+ #dkxrdajlzt .gt_from_md> :last-child { margin-bottom: 0 !important; }
+ #dkxrdajlzt .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }
+ #dkxrdajlzt .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dkxrdajlzt .gt_indent_1 { text-indent: 5px !important; }
+ #dkxrdajlzt .gt_indent_2 { text-indent: calc(5px * 2) !important; }
+ #dkxrdajlzt .gt_indent_3 { text-indent: calc(5px * 3) !important; }
+ #dkxrdajlzt .gt_indent_4 { text-indent: calc(5px * 4) !important; }
+ #dkxrdajlzt .gt_indent_5 { text-indent: calc(5px * 5) !important; }
+ #dkxrdajlzt .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }
+ #dkxrdajlzt .gt_row_group_first td { border-top-width: 2px !important; }
+ #dkxrdajlzt .gt_row_group_first th { border-top-width: 2px !important; }
+ #dkxrdajlzt .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }
+ #dkxrdajlzt .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }
+ #dkxrdajlzt .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dkxrdajlzt .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dkxrdajlzt .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #dkxrdajlzt .gt_left { text-align: left !important; }
+ #dkxrdajlzt .gt_center { text-align: center !important; }
+ #dkxrdajlzt .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+ #dkxrdajlzt .gt_font_normal { font-weight: normal !important; }
+ #dkxrdajlzt .gt_font_bold { font-weight: bold !important; }
+ #dkxrdajlzt .gt_font_italic { font-style: italic !important; }
+ #dkxrdajlzt .gt_super { font-size: 65% !important; }
+ #dkxrdajlzt .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }
+ #dkxrdajlzt .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }
+ #dkxrdajlzt .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }
+ #dkxrdajlzt .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
+ #dkxrdajlzt .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
+ 
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="LIGHTGBM">LIGHTGBM</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="LIGHTGBM-ALIGN">LIGHTGBM+ALIGN</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="NAIVE">NAIVE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #ffffff;" scope="col" id="SEASONAL_NAIVE">SEASONAL_NAIVE</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">1 total</th>
+    <td headers="stub-1 LIGHTGBM" class="gt_row gt_right">1.101</td>
+    <td headers="stub-1 LIGHTGBM-ALIGN" class="gt_row gt_right">1.063</td>
+    <td headers="stub-1 NAIVE" class="gt_row gt_right">1.063</td>
+    <td headers="stub-1 SEASONAL_NAIVE" class="gt_row gt_right">1.361</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">3 store</th>
+    <td style="background-color: #F8FAFC;" headers="stub-2 LIGHTGBM" class="gt_row gt_right">0.984</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 LIGHTGBM-ALIGN" class="gt_row gt_right">1.017</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 NAIVE" class="gt_row gt_right">1.177</td>
+    <td style="background-color: #F8FAFC;" headers="stub-2 SEASONAL_NAIVE" class="gt_row gt_right">1.312</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">4 category</th>
+    <td headers="stub-3 LIGHTGBM" class="gt_row gt_right">1.038</td>
+    <td headers="stub-3 LIGHTGBM-ALIGN" class="gt_row gt_right">1.053</td>
+    <td headers="stub-3 NAIVE" class="gt_row gt_right">1.046</td>
+    <td headers="stub-3 SEASONAL_NAIVE" class="gt_row gt_right">1.199</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-4" class="gt_row gt_left gt_stub">9 store-department</th>
+    <td style="background-color: #F8FAFC;" headers="stub-4 LIGHTGBM" class="gt_row gt_right">0.984</td>
+    <td style="background-color: #F8FAFC;" headers="stub-4 LIGHTGBM-ALIGN" class="gt_row gt_right">1.008</td>
+    <td style="background-color: #F8FAFC;" headers="stub-4 NAIVE" class="gt_row gt_right">1.042</td>
+    <td style="background-color: #F8FAFC;" headers="stub-4 SEASONAL_NAIVE" class="gt_row gt_right">1.266</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-5" class="gt_row gt_left gt_stub">12 item-store</th>
+    <td headers="stub-5 LIGHTGBM" class="gt_row gt_right">0.969</td>
+    <td headers="stub-5 LIGHTGBM-ALIGN" class="gt_row gt_right">0.978</td>
+    <td headers="stub-5 NAIVE" class="gt_row gt_right">1.030</td>
+    <td headers="stub-5 SEASONAL_NAIVE" class="gt_row gt_right">1.284</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div></div>
+</div>
+<p>Alignment does what it promises at the level it targets: the aligned LightGBM matches naive exactly at the total. Below the total it costs accuracy on this sample. The naive reference is only slightly better than the summed LightGBM forecast (1.063 against 1.101), and it pushes its own fold errors, such as the 4% over-forecast in fold 1, down to every product. Averaged over the five levels, alignment does not pay here (1.024 against 1.015).</p>
+<p>It pays when the reference is markedly better than the summed product forecasts. On all 30,490 series, LightGBM scored 1.311 at the total against 1.014 for naive. There, aligning it to a Chronos-2 forecast of the 70 store-department series brought the 12-level M5 score from 1.178 to 0.992, against 1.077 for naive. In both cases, choose the level and the reference model on backtest folds, as done here, before trusting them.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">))</span>
+<span class="n">styles</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"LIGHTGBM"</span><span class="p">:</span> <span class="p">(</span><span class="n">COLORS</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"-"</span><span class="p">),</span> <span class="s2">"NAIVE"</span><span class="p">:</span> <span class="p">(</span><span class="n">COLORS</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="s2">"--"</span><span class="p">),</span> <span class="s2">"LIGHTGBM+ALIGN"</span><span class="p">:</span> <span class="p">(</span><span class="n">COLORS</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="s2">"-"</span><span class="p">)}</span>
+<span class="n">combined</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">predictions</span><span class="p">,</span> <span class="n">aligned</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">fold</span><span class="p">,</span> <span class="n">fold_rows</span> <span class="ow">in</span> <span class="n">combined</span><span class="p">[</span><span class="n">combined</span><span class="p">[</span><span class="s2">"Model"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"LIGHTGBM"</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"Folds"</span><span class="p">):</span>
+    <span class="n">actual</span> <span class="o">=</span> <span class="n">fold_rows</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"timestamp"</span><span class="p">)[</span><span class="s2">"Actual"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+        <span class="n">actual</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+        <span class="n">actual</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span>
+        <span class="n">color</span><span class="o">=</span><span class="n">COLORS</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span>
+        <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span>
+        <span class="n">markersize</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">label</span><span class="o">=</span><span class="s2">"actual"</span> <span class="k">if</span> <span class="n">fold</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">color</span><span class="p">,</span> <span class="n">style</span><span class="p">)</span> <span class="ow">in</span> <span class="n">styles</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">fold</span><span class="p">,</span> <span class="n">fold_rows</span> <span class="ow">in</span> <span class="n">combined</span><span class="p">[</span><span class="n">combined</span><span class="p">[</span><span class="s2">"Model"</span><span class="p">]</span> <span class="o">==</span> <span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"Folds"</span><span class="p">):</span>
+        <span class="n">totals</span> <span class="o">=</span> <span class="n">fold_rows</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"timestamp"</span><span class="p">)[</span><span class="s2">"forecast"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">totals</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">totals</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="n">style</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">name</span> <span class="k">if</span> <span class="n">fold</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Total sales of the forecast products, per fold"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"units"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/aeb00282f6bd05d050f3f410569f3f91c4988fb2769a6e31d4dea0aa68d7bc9c.svg" src="../../_images/aeb00282f6bd05d050f3f410569f3f91c4988fb2769a6e31d4dea0aa68d7bc9c.svg" />
+</div>
+</div>
+<p>The aligned forecast follows the naive total exactly (the dashed naive line sits under it), while each product inside keeps LightGBM’s share. In fold 3, sales rose and LightGBM’s summed forecast stayed below them: the shared under-forecast from section 6. Alignment fixes that fold but inherits naive’s flat forecast in the other two, which is why it does not pay on this sample.</p>
+</section>
+<section id="summary">
+<span id="8-summary"></span><h2>8. Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Twiga API</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Long frame of many series</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DataPipelineConfig(id_column=...)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Products of any size in one model</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">target_scaling=&quot;local&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">local_scale_floor</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Shared product attributes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">static_features</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Rolling-origin folds across all products</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TwigaForecaster.backtesting()</span></code> with <code class="docutils literal notranslate"><span class="pre">ExperimentConfig(split_freq=&quot;months&quot;)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Scale-free, weighted scores</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel_point_scores</span></code>, <code class="docutils literal notranslate"><span class="pre">weighted_panel_score</span></code>, <code class="docutils literal notranslate"><span class="pre">fold_stability</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Scores up the hierarchy</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">hierarchical_scores</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Remove shared bias</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">aggregate_panel</span></code>, <code class="docutils literal notranslate"><span class="pre">align_to_level</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Where to go next</strong></p>
+<ul class="simple">
+<li><p>Count losses for intermittent demand: <code class="docutils literal notranslate"><span class="pre">LIGHTGBMConfig(objective=&quot;tweedie&quot;)</span></code>, or the Poisson and negative-binomial heads on the neural models.</p></li>
+<li><p>Separate models per store or category: <code class="docutils literal notranslate"><span class="pre">twiga.forecaster.PooledForecaster</span></code>, blended with <code class="docutils literal notranslate"><span class="pre">average_prediction_frames</span></code>.</p></li>
+<li><p>Zero-shot forecasts of the aggregated levels: Chronos-2 (notebook 23) as the alignment reference.</p></li>
+<li><p>The hierarchy and panel-metrics guides in the documentation, with the full 30,490-series results.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathway</span><span class="w"> </span><span class="kn">import</span> <span class="n">stage_path</span>
+
+<span class="n">stage_path</span><span class="p">(</span><span class="s2">"18"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div style="font-family:Inter,'Segoe UI',sans-serif;max-width:640px;margin:8px 0;"><div style="background:#0369A1;border-radius:12px 12px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span style="color:#FFFFFF;font-size:14px;font-weight:700;">Twiga Learning Path  -  Stage 6 of 9: Many Series</span></div><div style="border:2px solid #E6F0F6;border-top:none;border-radius:0 0 12px 12px;padding:20px 20px 16px;background:#F7FAFC;display:flex;flex-direction:column;"><div style="background:#0369A1;border:2px solid #0369A1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 4px 14px #9AC3D9;"><div style="min-width:44px;height:44px;background:#C0DAE8;color:#1E293B;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;">18</div><div style="flex:1;"><div style="font-size:15px;font-weight:700;color:#FFFFFF;margin-bottom:4px;">Panel Forecasting<span style="float:right;background:#C0DAE8;color:#1E293B;font-size:10px;font-weight:700;padding:2px 10px;border-radius:12px;">★ you are here</span></div><div style="font-size:12.5px;color:#CDE1EC;margin-bottom:8px;line-height:1.5;">Many products, one global model</div><div><span style="display:inline-block;background:#2980AF;color:#C0DAE8;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">panel</span><span style="display:inline-block;background:#2980AF;color:#C0DAE8;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">M5</span><span style="display:inline-block;background:#2980AF;color:#C0DAE8;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">WRMSSE</span></div></div></div><div style="display:flex;justify-content:center;height:32px;"><svg width="24" height="32" viewBox="0 0 24 32" fill="none"><line x1="12" y1="0" x2="12" y2="24" stroke="#C0DAE8" stroke-width="2" stroke-dasharray="4 3"/><polygon points="6,20 18,20 12,30" fill="#C0DAE8"/></svg></div><div style="background:#FFFFFF;border:2px solid #CDE1EC;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);"><div style="min-width:44px;height:44px;background:#E6F0F6;color:#0369A1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;">19</div><div style="flex:1;"><div style="font-size:15px;font-weight:700;color:#1E293B;margin-bottom:4px;">Hierarchical Reconciliation</div><div style="font-size:12.5px;color:#475569;margin-bottom:8px;line-height:1.5;">Coherent forecasts at every level: bottom-up, OLS, WLS and MinT</div><div><span style="display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">hierarchy</span><span style="display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">reconciliation</span><span style="display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;">M5</span></div></div></div><div style="margin-top:16px;font-size:11.5px;color:#475569;text-align:center;border-top:1px solid #E6F0F6;padding-top:12px;">Next stage: <span style="color:#0369A1;font-weight:600;">Decisions</span>, starting with Network Limit Violations (20).</div></div></div></div></div>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="17-probabilistic-evaluation.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Evaluating Probabilistic Forecasts: Calibration Tests and Significance</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="19-hierarchical-reconciliation.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Hierarchical Reconciliation: Coherent Forecasts at Every Level</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#products-are-rows-not-targets">1. Products are rows, not targets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">2. Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-m5-sales-aggregated-to-months">3. Data: M5 sales aggregated to months</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configure-the-panel">4. Configure the panel</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#backtest-a-global-model-against-naive-baselines">5. Backtest a global model against naive baselines</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#score-like-m5">6. Score like M5</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scores-at-aggregated-levels">Scores at aggregated levels</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#align-product-forecasts-to-an-aggregated-forecast">7. Align product forecasts to an aggregated forecast</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary">8. Summary</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024–2026, sambaiga, apina.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

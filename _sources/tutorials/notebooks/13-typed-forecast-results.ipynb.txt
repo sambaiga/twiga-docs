@@ -1,0 +1,586 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "0",
+   "metadata": {},
+   "source": [
+    "# Typed Forecast Results\n",
+    "\n",
+    "**Author**: Anthony Faustine, sambaiga@gmail.com\n",
+    "\n",
+    "![Intermediate](https://img.shields.io/badge/level-intermediate-yellow) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Twiga](https://img.shields.io/badge/twiga-forecast-orange) ![Time](https://img.shields.io/badge/time-~15%20min-lightgrey)\n",
+    "\n",
+    "---\n",
+    "\n",
+    "**What you'll build**\n",
+    "\n",
+    "A workflow using `ForecastResult` and `ForecastCollection` objects: typed containers that dispatch automatically to the correct evaluation and plot routines, replacing ad-hoc DataFrame wrangling with a structured, type-safe interface.\n",
+    "\n",
+    "**Prerequisites**\n",
+    "- [01: Getting Started](01-getting-started.ipynb)\n",
+    "- [07: Neural Networks](07-neural-networks.ipynb)\n",
+    "- [14: Quantile Regression](14-quantile-regression.ipynb)\n",
+    "- [15: Parametric Distributions](15-parametric-distributions.ipynb)\n",
+    "\n",
+    "**Learning objectives**\n",
+    "\n",
+    "By the end of this notebook you will be able to:\n",
+    "\n",
+    "1. Understand why typed results matter: no ad-hoc branching on forecast kind in downstream code\n",
+    "2. Create a `ForecastResult` from raw arrays and inspect its `kind`, `loc`, and `timestamps` fields\n",
+    "3. Use `ForecastCollection` to hold multi-model output and iterate over results by name\n",
+    "4. Call `.evaluate()` without knowing the forecast kind: dispatch happens automatically\n",
+    "5. Use `.plot()` dispatch to visualise point, quantile, and parametric results uniformly"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "1",
+   "metadata": {},
+   "source": [
+    "## Setup\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "2",
+   "metadata": {},
+   "source": [
+    "> **Key concept: typed forecast results**\n",
+    ">\n",
+    "> Every call to `forecaster.forecast()` returns a `ForecastCollection` whose values are `ForecastResult` objects. Each result carries a `kind` field (one of `\"point\"`, `\"parametric\"`, `\"quantile\"`, `\"interval\"`, or `\"samples\"`) that encodes what the result contains.\n",
+    ">\n",
+    "> Because `kind` is set at construction time, downstream code never has to ask *\"did this model return a mean or a quantile?\"*. Methods like `.evaluate()` and `.plot()` inspect `kind` internally and dispatch to the correct implementation. You write one loop; Twiga handles the branching.\n",
+    ">\n",
+    "> ```python\n",
+    "> # Without typed results - manual branching\n",
+    "> if model_type == \"quantile\":\n",
+    ">     lower, upper = preds[\"q0.1\"], preds[\"q0.9\"]\n",
+    "> elif model_type == \"normal\":\n",
+    ">     lower = preds[\"mean\"] - 1.96 * preds[\"std\"]\n",
+    ">     ...\n",
+    ">\n",
+    "> # With ForecastResult - no branching needed\n",
+    "> for name, result in collection.items():\n",
+    ">     result.evaluate()   # dispatches automatically\n",
+    ">     result.plot()       # dispatches automatically\n",
+    "> ```"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "3",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "\n",
+       "        <div id=\"qd0TmO\"></div>\n",
+       "        <script type=\"text/javascript\" data-lets-plot-script=\"library\">\n",
+       "            if(!window.letsPlotCallQueue) {\n",
+       "                window.letsPlotCallQueue = [];\n",
+       "            };\n",
+       "            window.letsPlotCall = function(f) {\n",
+       "                window.letsPlotCallQueue.push(f);\n",
+       "            };\n",
+       "            (function() {\n",
+       "                var script = document.createElement(\"script\");\n",
+       "                script.type = \"text/javascript\";\n",
+       "                script.src = \"https://cdn.jsdelivr.net/gh/JetBrains/lets-plot@v4.11.0/js-package/distr/lets-plot.min.js\";\n",
+       "                script.onload = function() {\n",
+       "                    window.letsPlotCall = function(f) {f();};\n",
+       "                    window.letsPlotCallQueue.forEach(function(f) {f();});\n",
+       "                    window.letsPlotCallQueue = [];\n",
+       "                    \n",
+       "                };\n",
+       "                script.onerror = function(event) {\n",
+       "                    window.letsPlotCall = function(f) {};    // noop\n",
+       "                    window.letsPlotCallQueue = [];\n",
+       "                    var div = document.createElement(\"div\");\n",
+       "                    div.style.color = 'darkred';\n",
+       "                    div.textContent = 'Error loading Lets-Plot JS';\n",
+       "                    document.getElementById(\"qd0TmO\").appendChild(div);\n",
+       "                };\n",
+       "                var e = document.getElementById(\"qd0TmO\");\n",
+       "                e.appendChild(script);\n",
+       "            })()\n",
+       "        </script>\n",
+       "        "
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "import logging\n",
+    "\n",
+    "from great_tables import GT\n",
+    "from lets_plot import LetsPlot\n",
+    "import numpy as np\n",
+    "import pandas as pd\n",
+    "\n",
+    "LetsPlot.setup_html()\n",
+    "\n",
+    "from twiga import DataPipelineConfig, ExperimentConfig, TwigaForecaster\n",
+    "from twiga.core.utils.logger import get_logger\n",
+    "\n",
+    "log = get_logger(\"Tutorial\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "4",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "data = pd.read_parquet(\"../data/MLVS-PT.parquet\")\n",
+    "data = data[[\"timestamp\", \"NetLoad(kW)\", \"Ghi\", \"Temperature\"]]\n",
+    "data[\"timestamp\"] = pd.to_datetime(data[\"timestamp\"])\n",
+    "data = data.drop_duplicates(subset=\"timestamp\").reset_index(drop=True)\n",
+    "# Restrict to 2019-2020 to keep tutorial execution fast\n",
+    "data = data[(data[\"timestamp\"] >= \"2019-01-01\") & (data[\"timestamp\"] <= \"2020-12-31\")].reset_index(drop=True)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "5",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "train_df = data[data[\"timestamp\"] < \"2020-01-01\"].reset_index(drop=True)\n",
+    "val_df = data[(data[\"timestamp\"] >= \"2020-01-01\") & (data[\"timestamp\"] < \"2020-07-01\")].reset_index(drop=True)\n",
+    "test_df = data[data[\"timestamp\"] >= \"2020-07-01\"].reset_index(drop=True)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "6",
+   "metadata": {},
+   "source": [
+    "## 1. Auto-populated NN dimensions\n",
+    "\n",
+    "Previously, creating an NN config required calling `MLPFConfig.from_data_config(data_config)` so that  \n",
+    "`forecast_horizon`, `lookback_window_size`, and feature counts were populated.\n",
+    "\n",
+    "**Now, all dimension fields default to `0` (a sentinel) and `TwigaForecaster` fills them automatically.**  \n",
+    "You only need to set training hyperparameters:\n",
+    "\n",
+    "```python\n",
+    "# Old API\n",
+    "mlpf_config = MLPFConfig.from_data_config(data_config)\n",
+    "mlpf_config.max_epochs = 5\n",
+    "\n",
+    "# New API\n",
+    "mlpf_config = MLPFConfig(max_epochs=5)   # dims filled by TwigaForecaster\n",
+    "```\n",
+    "\n",
+    "`from_data_config()` still exists for standalone inspection or building configs outside a forecaster.\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "7",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "forecast_horizon before TwigaForecaster: 0\n",
+      "forecast_horizon after TwigaForecaster : 48\n",
+      "lookback_window_size                   : 96\n",
+      "num_target_feature                     : 1\n"
+     ]
+    }
+   ],
+   "source": [
+    "from twiga.models.nn import MLPFConfig\n",
+    "\n",
+    "data_config = DataPipelineConfig(\n",
+    "    target_feature=\"NetLoad(kW)\",\n",
+    "    period=\"30min\",\n",
+    "    latitude=32.371666,\n",
+    "    longitude=-16.274998,\n",
+    "    calendar_features=[\"hour\", \"day_night\"],\n",
+    "    known_future_features=[\"Ghi\"],\n",
+    "    forecast_horizon=48,\n",
+    "    lookback_window_size=96,\n",
+    "    window_stride=48,\n",
+    "    input_scaler=\"standard\",\n",
+    "    target_scaler=\"robust\",\n",
+    ")\n",
+    "\n",
+    "train_config = ExperimentConfig(project_name=\"tutorial-14\")\n",
+    "\n",
+    "\n",
+    "# Dims are 0 here: they will be filled when passed to TwigaForecaster\n",
+    "mlpf_config = MLPFConfig(max_epochs=3, rich_progress_bar=False)\n",
+    "\n",
+    "print(\"forecast_horizon before TwigaForecaster: %d\" % (mlpf_config.forecast_horizon,))\n",
+    "\n",
+    "forecaster = TwigaForecaster(\n",
+    "    data_params=data_config,\n",
+    "    model_params=[mlpf_config],\n",
+    "    cv_params=train_config,\n",
+    ")\n",
+    "\n",
+    "# The config stored in the forecaster has dims populated\n",
+    "stored_cfg = forecaster.models[0].model_config\n",
+    "print(\"forecast_horizon after TwigaForecaster : %d\" % (stored_cfg.forecast_horizon,))\n",
+    "print(\"lookback_window_size                   : %d\" % (stored_cfg.lookback_window_size,))\n",
+    "print(\"num_target_feature                     : %d\" % (stored_cfg.num_target_feature,))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "8",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Resolved model class: LIGHTGBMModel\n"
+     ]
+    }
+   ],
+   "source": [
+    "from twiga.core.config import ConformalConfig\n",
+    "from twiga.models.ml import LIGHTGBMConfig\n",
+    "\n",
+    "conformal_config = ConformalConfig(method=\"residual\", alpha=0.1)\n",
+    "\n",
+    "forecaster_prob = TwigaForecaster(\n",
+    "    data_params=data_config,\n",
+    "    model_params=[LIGHTGBMConfig()],\n",
+    "    cv_params=train_config,\n",
+    "    conformal_params=conformal_config,\n",
+    ")\n",
+    "\n",
+    "# After resolution, the stored configs are the concrete probabilistic classes\n",
+    "for model in forecaster_prob.models:\n",
+    "    print(f\"Resolved model class: {type(model).__name__}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "9",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "forecaster_prob.fit(train_df=train_df, val_df=val_df)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "10",
+   "metadata": {},
+   "source": [
+    "## 2. `forecast()`: typed results via `ForecastCollection`\n",
+    "\n",
+    "`evaluate_point_forecast()` and `predict()` return raw DataFrames, which is convenient but loses type information.\n",
+    "\n",
+    "`forecaster.forecast(test_df)` returns a **`ForecastCollection`**: a dict-like container of **`ForecastResult`** objects, one per model.\n",
+    "\n",
+    "```python\n",
+    "collection = forecaster.forecast(test_df)\n",
+    "result = collection[\"mlpfnormal\"]  # ForecastResult\n",
+    "\n",
+    "result.loc           # ndarray (n_windows, horizon, n_targets) - point predictions\n",
+    "result.timestamps    # list of timestamp arrays, one per window\n",
+    "result.model_name    # \"mlpfnormal\"\n",
+    "result.inference_time  # seconds\n",
+    "```\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "11",
+   "metadata": {},
+   "source": [
+    "> **Key concept: ForecastCollection**\n",
+    ">\n",
+    "> A `ForecastCollection` is an ordered dict-like container: keys are model names, values are `ForecastResult` objects. It is returned by `forecaster.forecast(test_df)`: one entry per model registered in the forecaster.\n",
+    ">\n",
+    "> Key operations:\n",
+    "> - `collection[\"mlpfnormal\"]`: access a single result by name\n",
+    "> - `for name, result in collection.items()`: iterate over all results\n",
+    "> - `collection.to_dataframe()`: flatten all results into a single long-format DataFrame\n",
+    ">\n",
+    "> Because `ForecastCollection` knows the `kind` of every result, ensemble strategies (mean, median, weighted mean) implemented in `TwigaForecaster` can operate over results without inspecting which kind each model produced."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "12",
+   "metadata": {},
+   "source": [
+    "## 3. Putting it all together\n",
+    "\n",
+    "Here is the minimal end-to-end pattern with the new API:\n",
+    "\n",
+    "```python\n",
+    "from twiga import DataPipelineConfig, ExperimentConfig, TwigaForecaster\n",
+    "from twiga.models.nn import MLPFConfig, MLPGAMConfig\n",
+    "\n",
+    "data_config  = DataPipelineConfig(target_feature=\"load_kw\", ...)\n",
+    "train_config = ExperimentConfig(split_freq=\"days\", train_size=45, test_size=7)\n",
+    "\n",
+    "forecaster = TwigaForecaster(\n",
+    "    data_params=data_config,\n",
+    "    model_params=[\n",
+    "        MLPFConfig(distribution=\"normal\", max_epochs=20),   # probabilistic\n",
+    "        MLPGAMConfig(distribution=\"qr\",   max_epochs=20),   # quantile regression\n",
+    "        MLPFConfig(max_epochs=20),                          # point forecast\n",
+    "    ],\n",
+    "    cv_params=train_config,\n",
+    ")\n",
+    "\n",
+    "forecaster.fit(train_df, val_df)\n",
+    "\n",
+    "# Typed results\n",
+    "collection = forecaster.forecast(test_df)\n",
+    "for name, result in collection.items():\n",
+    "    print(name, result.loc.shape)\n",
+    "```\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "13",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div id=\"oxgwogxbik\" style=\"padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:100%;height:auto;\">\n",
+       "<style>\n",
+       "#oxgwogxbik table {\n",
+       "          font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;\n",
+       "          -webkit-font-smoothing: antialiased;\n",
+       "          -moz-osx-font-smoothing: grayscale;\n",
+       "        }\n",
+       "\n",
+       "#oxgwogxbik thead, #oxgwogxbik tbody, #oxgwogxbik tfoot, #oxgwogxbik tr, #oxgwogxbik td, #oxgwogxbik th { border-style: none !important; }\n",
+       "#oxgwogxbik tr { background-color: transparent !important; }\n",
+       "#oxgwogxbik p { margin: 0 !important; padding: 0 !important; }\n",
+       " #oxgwogxbik .gt_table { display: table !important; border-collapse: collapse !important; line-height: normal !important; margin-left: auto !important; margin-right: auto !important; color: #1E293B !important; font-size: 13px !important; font-weight: normal !important; font-style: normal !important; background-color: #FFFFFF !important; width: 100% !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #1E293B !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #1E293B !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_caption { padding-top: 4px !important; padding-bottom: 4px !important; }\n",
+       " #oxgwogxbik .gt_title { color: #1E293B !important; font-size: 16px !important; font-weight: bold !important; padding-top: 10px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; border-bottom-color: #FFFFFF !important; border-bottom-width: 0 !important; }\n",
+       " #oxgwogxbik .gt_subtitle { color: #1E293B !important; font-size: 13px !important; font-weight: initial !important; padding-top: 9px !important; padding-bottom: 11px !important; padding-left: 5px !important; padding-right: 5px !important; border-top-color: #FFFFFF !important; border-top-width: 0 !important; }\n",
+       " #oxgwogxbik .gt_heading { background-color: #ffffff !important; text-align: center !important; border-bottom-color: #FFFFFF !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_bottom_border { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_col_headings { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_col_heading { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 10px !important; padding-left: 5px !important; padding-right: 5px !important; overflow-x: hidden !important; }\n",
+       " #oxgwogxbik .gt_column_spanner_outer { color: #FFFFFF !important; background-color: #1E293B !important; font-size: 13px !important; font-weight: bold !important; text-transform: inherit !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }\n",
+       " #oxgwogxbik .gt_column_spanner_outer:first-child { padding-left: 0 !important; }\n",
+       " #oxgwogxbik .gt_column_spanner_outer:last-child { padding-right: 0 !important; }\n",
+       " #oxgwogxbik .gt_column_spanner { border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #0369A1 !important; vertical-align: bottom !important; padding-top: 9px !important; padding-bottom: 9px !important; overflow-x: hidden !important; display: inline-block !important; width: 100% !important; }\n",
+       " #oxgwogxbik .gt_spanner_row { border-bottom-style: hidden !important; }\n",
+       " #oxgwogxbik .gt_group_heading { padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; text-align: left !important; }\n",
+       " #oxgwogxbik .gt_empty_group_heading { padding: 0.5px !important; color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; vertical-align: middle !important; }\n",
+       " #oxgwogxbik .gt_from_md> :first-child { margin-top: 0 !important; }\n",
+       " #oxgwogxbik .gt_from_md> :last-child { margin-bottom: 0 !important; }\n",
+       " #oxgwogxbik .gt_row { padding-top: 7px !important; padding-bottom: 7px !important; padding-left: 5px !important; padding-right: 5px !important; margin: 10px !important; border-top-style: solid !important; border-top-width: 1px !important; border-top-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 1px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 1px !important; border-right-color: #D3D3D3 !important; vertical-align: middle !important; overflow-x: hidden !important; }\n",
+       " #oxgwogxbik .gt_stub { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #oxgwogxbik .gt_indent_1 { text-indent: 5px !important; }\n",
+       " #oxgwogxbik .gt_indent_2 { text-indent: calc(5px * 2) !important; }\n",
+       " #oxgwogxbik .gt_indent_3 { text-indent: calc(5px * 3) !important; }\n",
+       " #oxgwogxbik .gt_indent_4 { text-indent: calc(5px * 4) !important; }\n",
+       " #oxgwogxbik .gt_indent_5 { text-indent: calc(5px * 5) !important; }\n",
+       " #oxgwogxbik .gt_stub_row_group { color: #1E293B !important; background-color: #FFFFFF !important; font-size: 100% !important; font-weight: initial !important; text-transform: inherit !important; border-right-style: solid !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; padding-left: 5px !important; padding-right: 5px !important; vertical-align: top !important; }\n",
+       " #oxgwogxbik .gt_row_group_first td { border-top-width: 2px !important; }\n",
+       " #oxgwogxbik .gt_row_group_first th { border-top-width: 2px !important; }\n",
+       " #oxgwogxbik .gt_striped { color: #1E293B !important; background-color: #F4F4F4 !important; }\n",
+       " #oxgwogxbik .gt_table_body { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; border-bottom-style: solid !important; border-bottom-width: 1px !important; border-bottom-color: #CBD5E1 !important; }\n",
+       " #oxgwogxbik .gt_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #oxgwogxbik .gt_first_summary_row { border-top-style: solid !important; border-top-width: 2px !important; border-top-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_last_summary_row_top { border-bottom-style: solid !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_grand_summary_row { color: #1E293B !important; background-color: #FFFFFF !important; text-transform: inherit !important; padding-top: 8px !important; padding-bottom: 8px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #oxgwogxbik .gt_first_grand_summary_row_bottom { border-top-style: double !important; border-top-width: 6px !important; border-top-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_last_grand_summary_row_top { border-bottom-style: double !important; border-bottom-width: 6px !important; border-bottom-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
+       " #oxgwogxbik .gt_left { text-align: left !important; }\n",
+       " #oxgwogxbik .gt_center { text-align: center !important; }\n",
+       " #oxgwogxbik .gt_right { text-align: right !important; font-variant-numeric: tabular-nums !important; }\n",
+       " #oxgwogxbik .gt_font_normal { font-weight: normal !important; }\n",
+       " #oxgwogxbik .gt_font_bold { font-weight: bold !important; }\n",
+       " #oxgwogxbik .gt_font_italic { font-style: italic !important; }\n",
+       " #oxgwogxbik .gt_super { font-size: 65% !important; }\n",
+       " #oxgwogxbik .gt_footnotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_footnote { margin: 0px !important; font-size: 90% !important; padding-top: 4px !important; padding-bottom: 4px !important; padding-left: 5px !important; padding-right: 5px !important; }\n",
+       " #oxgwogxbik .gt_sourcenotes { color: #1E293B !important; background-color: #FFFFFF !important; border-bottom-style: none !important; border-bottom-width: 2px !important; border-bottom-color: #D3D3D3 !important; border-left-style: none !important; border-left-width: 2px !important; border-left-color: #D3D3D3 !important; border-right-style: none !important; border-right-width: 2px !important; border-right-color: #D3D3D3 !important; }\n",
+       " #oxgwogxbik .gt_sourcenote { font-size: 11px !important; padding-top: 6px !important; padding-bottom: 6px !important; padding-left: 5px !important; padding-right: 5px !important; text-align: left !important; }\n",
+       " #oxgwogxbik .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }\n",
+       " #oxgwogxbik .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }\n",
+       " \n",
+       "</style>\n",
+       "<table class=\"gt_table\" aria-labelledby=\"title\" aria-describedby=\"subtitle\" data-quarto-disable-processing=\"false\" data-quarto-bootstrap=\"false\">\n",
+       "<thead>\n",
+       "\n",
+       "  <tr class=\"gt_heading\">\n",
+       "    <td colspan=\"3\" class=\"gt_heading gt_title gt_font_normal\" id=\"title\" style=\"color: #1E293B;font-weight: bold;\"><strong>API Evolution Summary</strong></td>\n",
+       "  </tr>\n",
+       "  <tr class=\"gt_heading\">\n",
+       "    <td colspan=\"3\" class=\"gt_heading gt_subtitle gt_font_normal gt_bottom_border\" id=\"subtitle\" style=\"color: #64748B;\">Old verbose API vs. new concise API</td>\n",
+       "  </tr>\n",
+       "<tr class=\"gt_col_headings\">\n",
+       "  <th class=\"gt_col_heading gt_columns_bottom_border gt_left\" rowspan=\"1\" colspan=\"1\" style=\"color: #ffffff;\" scope=\"col\" id=\"Feature\"><strong>Feature</strong></th>\n",
+       "  <th class=\"gt_col_heading gt_columns_bottom_border gt_left\" rowspan=\"1\" colspan=\"1\" style=\"color: #ffffff;\" scope=\"col\" id=\"Old-API\"><strong>Old API</strong></th>\n",
+       "  <th class=\"gt_col_heading gt_columns_bottom_border gt_left\" rowspan=\"1\" colspan=\"1\" style=\"color: #ffffff;\" scope=\"col\" id=\"New-API\"><strong>New API</strong></th>\n",
+       "</tr>\n",
+       "</thead>\n",
+       "<tbody class=\"gt_table_body\">\n",
+       "  <tr>\n",
+       "    <td headers=\"Feature\" class=\"gt_row gt_left\">NN dims</td>\n",
+       "    <td headers=\"Old-API\" class=\"gt_row gt_left\">MLPFConfig.from_data_config(data_config)</td>\n",
+       "    <td headers=\"New-API\" class=\"gt_row gt_left\">MLPFConfig(): auto-filled by TwigaForecaster</td>\n",
+       "  </tr>\n",
+       "  <tr>\n",
+       "    <td style=\"background-color: #F8FAFC;\" headers=\"Feature\" class=\"gt_row gt_left\">Probabilistic variant</td>\n",
+       "    <td style=\"background-color: #F8FAFC;\" headers=\"Old-API\" class=\"gt_row gt_left\">MLPFNormalConfig.from_data_config(...)</td>\n",
+       "    <td style=\"background-color: #F8FAFC;\" headers=\"New-API\" class=\"gt_row gt_left\">MLPFConfig(distribution=&quot;normal&quot;)</td>\n",
+       "  </tr>\n",
+       "  <tr>\n",
+       "    <td headers=\"Feature\" class=\"gt_row gt_left\">Quantile variant</td>\n",
+       "    <td headers=\"Old-API\" class=\"gt_row gt_left\">MLPFQRConfig.from_data_config(...)</td>\n",
+       "    <td headers=\"New-API\" class=\"gt_row gt_left\">MLPFConfig(distribution=&quot;qr&quot;)</td>\n",
+       "  </tr>\n",
+       "  <tr>\n",
+       "    <td style=\"background-color: #F8FAFC;\" headers=\"Feature\" class=\"gt_row gt_left\">Typed results</td>\n",
+       "    <td style=\"background-color: #F8FAFC;\" headers=\"Old-API\" class=\"gt_row gt_left\">raw pd.DataFrame</td>\n",
+       "    <td style=\"background-color: #F8FAFC;\" headers=\"New-API\" class=\"gt_row gt_left\">forecaster.forecast(test_df) → ForecastCollection</td>\n",
+       "  </tr>\n",
+       "</tbody>\n",
+       "<tfoot><tr class=\"gt_sourcenotes\"><td class=\"gt_sourcenote\" colspan=\"3\" style=\"color: #64748B;font-style: italic;\"><span class=\"gt_from_md\">from_data_config() still available for standalone config inspection</span></td></tr></tfoot>\n",
+       "</table>\n",
+       "\n",
+       "</div>\n"
+      ],
+      "text/plain": [
+       "GT table"
+      ]
+     },
+     "execution_count": null,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "from great_tables import md\n",
+    "import pandas as pd\n",
+    "\n",
+    "from twiga.core.plot.gt import twiga_gt\n",
+    "\n",
+    "summary_df = pd.DataFrame(\n",
+    "    {\n",
+    "        \"Feature\": [\"NN dims\", \"Probabilistic variant\", \"Quantile variant\", \"Typed results\"],\n",
+    "        \"Old API\": [\n",
+    "            \"MLPFConfig.from_data_config(data_config)\",\n",
+    "            \"MLPFNormalConfig.from_data_config(...)\",\n",
+    "            \"MLPFQRConfig.from_data_config(...)\",\n",
+    "            \"raw pd.DataFrame\",\n",
+    "        ],\n",
+    "        \"New API\": [\n",
+    "            \"MLPFConfig(): auto-filled by TwigaForecaster\",\n",
+    "            'MLPFConfig(distribution=\"normal\")',\n",
+    "            'MLPFConfig(distribution=\"qr\")',\n",
+    "            \"forecaster.forecast(test_df) → ForecastCollection\",\n",
+    "        ],\n",
+    "    }\n",
+    ")\n",
+    "\n",
+    "twiga_gt(\n",
+    "    GT(summary_df)\n",
+    "    .tab_header(title=md(\"**API Evolution Summary**\"), subtitle=\"Old verbose API vs. new concise API\")\n",
+    "    .cols_label(**{column: md(f\"**{column}**\") for column in summary_df.columns})\n",
+    "    .tab_source_note(\"from_data_config() still available for standalone config inspection\"),\n",
+    "    n_rows=len(summary_df),\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "14",
+   "metadata": {},
+   "source": [
+    "## Wrapping up\n",
+    "\n",
+    "**What you did**\n",
+    "- [x] Configured two probabilistic NN models using the `distribution=` shorthand\n",
+    "- [x] Used auto-populated dimensions: no `from_data_config()` call needed\n",
+    "- [x] Ran `forecaster.forecast(test_df)` and received a typed `ForecastCollection`\n",
+    "- [x] Inspected individual `ForecastResult` objects (loc, timestamps, inference_time)\n",
+    "- [x] Converted the collection to a flat DataFrame with `.to_dataframe()`\n",
+    "\n",
+    "**Key takeaways**\n",
+    "1. `ForecastResult.kind` eliminates if-else chains in downstream code: dispatch happens automatically.\n",
+    "2. The `distribution=` shorthand keeps model configs concise while Pydantic validates values at construction.\n",
+    "3. NN input/output dimensions are auto-populated by `TwigaForecaster`: you only set training hyperparameters.\n",
+    "4. `ForecastCollection` is a dict-like container that supports iteration, indexing, and flat export.\n",
+    "5. `collection.to_dataframe()` gives a single long-format DataFrame suitable for custom analysis.\n",
+    "\n",
+    "---\n",
+    "\n",
+    "## Next Steps"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "15",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div style=\"font-family:Inter,'Segoe UI',sans-serif;max-width:640px;margin:8px 0;\"><div style=\"background:#0369A1;border-radius:12px 12px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\"><path d=\"M12 2L2 7l10 5 10-5-10-5z\"/><path d=\"M2 17l10 5 10-5\"/><path d=\"M2 12l10 5 10-5\"/></svg><span style=\"color:#FFFFFF;font-size:14px;font-weight:700;\">Twiga Learning Path  -  Stage 4 of 9: Tuning & Extension</span></div><div style=\"border:2px solid #E6F0F6;border-top:none;border-radius:0 0 12px 12px;padding:20px 20px 16px;background:#F7FAFC;display:flex;flex-direction:column;\"><div style=\"background:#FFFFFF;border:2px solid #CDE1EC;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#E6F0F6;color:#0369A1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">10</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#1E293B;margin-bottom:4px;\">Hyperparameter Tuning</div><div style=\"font-size:12.5px;color:#475569;margin-bottom:8px;line-height:1.5;\">Optuna search · search spaces · resumable SQLite studies</div><div><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">optuna</span><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">HPO</span><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">tuning</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#C0DAE8\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#C0DAE8\"/></svg></div><div style=\"background:#FFFFFF;border:2px solid #CDE1EC;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#E6F0F6;color:#0369A1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">11</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#1E293B;margin-bottom:4px;\">Ensemble Strategies</div><div style=\"font-size:12.5px;color:#475569;margin-bottom:8px;line-height:1.5;\">Mean · median · weighted-mean ensembles</div><div><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">ensemble</span><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">weighted</span><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">aggregation</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#C0DAE8\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#C0DAE8\"/></svg></div><div style=\"background:#FFFFFF;border:2px solid #CDE1EC;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);\"><div style=\"min-width:44px;height:44px;background:#E6F0F6;color:#0369A1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">12</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#1E293B;margin-bottom:4px;\">Custom Models</div><div style=\"font-size:12.5px;color:#475569;margin-bottom:8px;line-height:1.5;\">Register your own model class in the Twiga registry</div><div><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">custom</span><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">registry</span><span style=\"display:inline-block;background:#CDE1EC;color:#0369A1;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">sklearn</span></div></div></div><div style=\"display:flex;justify-content:center;height:32px;\"><svg width=\"24\" height=\"32\" viewBox=\"0 0 24 32\" fill=\"none\"><line x1=\"12\" y1=\"0\" x2=\"12\" y2=\"24\" stroke=\"#C0DAE8\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><polygon points=\"6,20 18,20 12,30\" fill=\"#C0DAE8\"/></svg></div><div style=\"background:#0369A1;border:2px solid #0369A1;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px;box-shadow:0 4px 14px #9AC3D9;\"><div style=\"min-width:44px;height:44px;background:#C0DAE8;color:#1E293B;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;\">13</div><div style=\"flex:1;\"><div style=\"font-size:15px;font-weight:700;color:#FFFFFF;margin-bottom:4px;\">Typed Forecast Results<span style=\"float:right;background:#C0DAE8;color:#1E293B;font-size:10px;font-weight:700;padding:2px 10px;border-radius:12px;\">★ you are here</span></div><div style=\"font-size:12.5px;color:#CDE1EC;margin-bottom:8px;line-height:1.5;\">ForecastResult · ForecastCollection · typed dispatch</div><div><span style=\"display:inline-block;background:#2980AF;color:#C0DAE8;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">typed</span><span style=\"display:inline-block;background:#2980AF;color:#C0DAE8;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">ForecastResult</span><span style=\"display:inline-block;background:#2980AF;color:#C0DAE8;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin:2px 2px 0 0;\">collection</span></div></div></div><div style=\"margin-top:16px;font-size:11.5px;color:#475569;text-align:center;border-top:1px solid #E6F0F6;padding-top:12px;\">Next stage: <span style=\"color:#0369A1;font-weight:600;\">Probabilistic Forecasting</span>, starting with Quantile Regression (14).</div></div></div>"
+      ],
+      "text/plain": [
+       "<IPython.core.display.HTML object>"
+      ]
+     },
+     "execution_count": null,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "from pathway import stage_path\n",
+    "\n",
+    "stage_path(\"13\")"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "twiga-forecast (3.12.12)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
