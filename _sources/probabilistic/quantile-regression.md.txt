@@ -325,17 +325,18 @@ sigma = get_sigma_prediction(predictions, quantiles=[0.05, 0.25, 0.5, 0.75, 0.95
 Quantile predictions are evaluated using [probabilistic metrics](../core/metrics.md):
 
 ```python
-from twiga.core.metrics.prob import pinball_loss, pinball_score
+import numpy as np
 
-# Per-quantile loss
-loss = pinball_loss(y=true_values, q=quantile_predictions, tau=0.5)
+from twiga.core.metrics.quantile import pinball_score
 
-# Aggregated pinball score
-score = pinball_score(
-    true=true_values,
-    q_values=[q10, q50, q90],
-    taus=[0.1, 0.5, 0.9],
-)
+levels = [0.1, 0.5, 0.9]
+
+# true_values has shape (windows, horizon); quantile_predictions has shape (windows, horizon, 3),
+# one column per level in `levels`
+score = pinball_score(true_values, quantile_predictions, levels, quantile_axis=-1)  # mean over all values
+
+# One score per forecast window: aggregate over the horizon only
+per_window = pinball_score(true_values, quantile_predictions, levels, quantile_axis=-1, axis=1)
 ```
 
 Quantile predictions can also be used with [conformal quantile regression](conformal-prediction.md) for calibrated prediction intervals.

@@ -255,7 +255,7 @@ p = plot_forecast_grid(
     forecast_col="forecast",
     model_col="Model",
     date_col="timestamp",
-    n_samples=7 * 48,
+    n_samples_per_model=7 * 48,
 )
 p
 ```
@@ -300,7 +300,7 @@ Example: correlation heatmap:
 from twiga.core.plot import correlation_heatmap
 from twiga.core.stats import rank_correlation
 
-corr_df = rank_correlation(df, target="load_mw", features=feature_cols, method="spearman")
+corr_df = rank_correlation(df, target_col="load_mw", variable_cols=feature_cols, method="spearman")
 p = correlation_heatmap(corr_df)
 p
 ```
@@ -444,7 +444,7 @@ from twiga.core.plot import (
     residual_leverage_plot,
 )
 
-# diagnostics_df must contain columns: fitted, residuals, leverage, cooks_d
+# diagnostics_df holds the columns fitted, residuals, std_res, leverage and split (the colour column)
 residual_plot(diagnostics_df)  # Tukey–Anscombe: residuals vs fitted
 normal_q_qplot(diagnostics_df)  # Normal Q-Q
 squared_residual_plot(diagnostics_df)  # Scale-Location (homoscedasticity)
@@ -457,12 +457,16 @@ These functions pair naturally with the residual diagnostic statistics in `twiga
 from twiga.core.stats import cooks_distance, leverage_statistic, get_standardized_residual
 import pandas as pd
 
+standardized = get_standardized_residual(y_true, y_pred, X)
+leverage = leverage_statistic(X)
 diagnostics_df = pd.DataFrame(
     {
-        "fitted": fitted_values,
-        "residuals": residuals,
-        "leverage": leverage_statistic(X),
-        "cooks_d": cooks_distance(fitted_values, residuals, n_params=X.shape[1]),
+        "fitted": y_pred,
+        "residuals": y_true - y_pred,
+        "std_res": standardized,
+        "leverage": leverage,
+        "cooks_d": cooks_distance(standardized, leverage, n_features=X.shape[1]),
+        "split": "test",
     }
 )
 
@@ -552,107 +556,88 @@ from twiga.core.plot import (
 
 ### Loading and enriching results
 
-`load_ablation` reads the CSV files written by `ExperimentEngine` (or `aggregate`) and returns an `AblationResult` dataclass bundling the full and summary frames.
+`load_ablation` reads the CSV files written by `ExperimentEngine` (or `aggregate`) and returns an `AblationResult` that bundles the per-seed (`full`) and aggregated (`summary`) frames of each metric type: `"point"`, `"interval"` and `"quantile"`.
 
 ```python
 from pathlib import Path
-from twiga.core.plot import load_ablation, enrich_summary, AblationResult
+
+from twiga.core.plot import AblationResult, enrich_summary, load_ablation
 
 result: AblationResult = load_ablation(
-    root=Path("results/ganf_ablation"),
+    Path("results/ganf_ablation"),
     prefix="ganf_ablation",
-    suffix="_val",
+    name="GANF ablation",
+    reference={"ETTh1": "baseline"},  # optional: inferred from the Δ column when omitted
 )
 
-# result.full    - long-form DataFrame with one row per fold / horizon
-# result.summary: mean +/- std per (group, condition, metric_type)
+result.available_metric_types()  # the metric types with a non-empty summary
+result.groups()  # the ablation groups
+result.summary("point")  # mean and standard deviation per (group, condition)
+result.full("point")  # one row per (condition, seed)
 
-# Add Cohen's d effect sizes and bootstrap confidence intervals
-result = enrich_summary(result, reference="baseline")
+# Add bootstrap confidence intervals and Cohen's d to the primary metric
+enriched = enrich_summary(result.summary("point"), result.full("point"), "point", reference={"ETTh1": "baseline"})
 ```
 
-`bootstrap_ci` and `cohen_d` are also available directly for arbitrary DataFrames:
+`bootstrap_ci` and `cohen_d` are also available for arrays:
 
 ```python
 from twiga.core.plot import bootstrap_ci, cohen_d
 
-ci_lo, ci_hi = bootstrap_ci(values, n_bootstrap=2000, alpha=0.05)
+ci_lo, ci_hi = bootstrap_ci(values, n_boot=2000, ci=0.95)
 d = cohen_d(treatment_values, control_values)
 ```
 
 ### Per-group bar and lollipop charts
 
-`plot_group` produces a faceted bar chart comparing all conditions within a single dataset group:
+Every plot function takes the `AblationResult`, a group and a metric type. `plot_group` chooses the chart that suits the group, or `force=` names one of `"lollipop"`, `"sweep"`, `"tradeoff"`, `"strip"` and `"heatmap"`:
 
 ```python
 from twiga.core.plot import plot_group
 
-p = plot_group(
-    result.summary,
-    group="ETTh1",
-    metric="mae",
-    reference="baseline",
-    title="MAE by condition - ETTh1",
-)
+p = plot_group(result, "ETTh1", "point")
 p
 ```
 
-`plot_lollipop` shows the same comparison as a lollipop chart, which reduces clutter when there are many conditions:
+`plot_lollipop` shows the comparison of the conditions of one group as a lollipop chart, which reduces clutter when there are many conditions:
 
 ```python
 from twiga.core.plot import plot_lollipop
 
-p = plot_lollipop(result.summary, group="ETTh1", metric="mae")
+p = plot_lollipop(result, "ETTh1", "point", metrics=["mae", "rmse"])
 p
 ```
 
 ### Heatmap across all groups
 
-`plot_summary_heatmap` renders a conditions x datasets heat map for a single metric. Cells are colour-coded relative to the reference condition:
+`plot_summary_heatmap` renders a conditions by groups heat map for one metric type. Cells are colour-coded relative to the reference condition:
 
 ```python
 from twiga.core.plot import plot_summary_heatmap
 
-p = plot_summary_heatmap(
-    result.summary,
-    metric="mae",
-    reference="baseline",
-    title="MAE relative to baseline",
-)
+p = plot_summary_heatmap(result, "point", metrics=["mae"])
 p
 ```
 
 ### Hyperparameter sweep plot
 
-`plot_sweep` traces a single metric across multiple values of a swept hyperparameter:
+`plot_sweep` traces the metrics of one group across the values of a swept hyperparameter, which are passed as `x_values`:
 
 ```python
 from twiga.core.plot import plot_sweep
 
-p = plot_sweep(
-    result.full,
-    sweep_col="lambda_gate",
-    metric="mae",
-    group="ETTh1",
-    title="Gate penalty sweep",
-)
+p = plot_sweep(result, "gate_penalty", x_values=[0.0, 0.01, 0.1, 1.0], metric_type="point", log_x=False)
 p
 ```
 
 ### Trade-off scatter
 
-`plot_tradeoff` places two metrics on opposing axes to visualise accuracy/efficiency or accuracy/complexity trade-offs across conditions:
+`plot_tradeoff` places two metrics on opposing axes to show accuracy and efficiency trade-offs across the conditions of a group:
 
 ```python
 from twiga.core.plot import plot_tradeoff
 
-p = plot_tradeoff(
-    result.summary,
-    x_metric="mae",
-    y_metric="mse",
-    label_col="condition",
-    title="MAE vs MSE",
-)
+p = plot_tradeoff(result, "ETTh1", x_metric="mae", y_metric="rmse", metric_type="point")
 p
 ```
 
@@ -660,30 +645,34 @@ p
 
 | Function | Description |
 | --- | --- |
-| `plot_bar(summary, metric, ...)` | Simple grouped bar chart without faceting |
-| `plot_strip(full, metric, group, ...)` | Per-fold strip chart showing distribution across folds |
-| `plot_comparison(summary, metrics, ...)` | Multi-metric comparison panel, one subplot per metric |
-| `plot_seasonal(full, metric, group, ...)` | Metric broken down by season or time slice |
-| `plot_metric_across_datasets(summary, metric, ...)` | Single metric across all dataset groups |
-| `plot_metrics_by_type(summary, group, ...)` | Metrics separated by type (point vs. probabilistic) |
-| `plot_all_groups(summary, metric, ...)` | Calls `plot_group` for every group and returns a list |
+| `plot_bar(abl, group, metric_type, ...)` | Grouped bar chart of the metrics of one group |
+| `plot_strip(abl, group, metric, metric_type, ...)` | Per-seed strip chart showing the spread of one metric |
+| `plot_comparison(abl, group, metric_type, ...)` | Multi-metric comparison, one panel per metric |
+| `plot_seasonal(abl, group, metric, metric_type, ...)` | Metric broken down by season or by dataset |
+| `plot_metric_across_datasets(abl, metric, metric_type, ...)` | One metric across all groups |
+| `plot_metrics_by_type(abl, metric_type, ...)` | Returns a dictionary of plots, one per group, for one metric type |
+| `plot_all_groups(abl, metric_type, ...)` | Returns a dictionary of plots, one per group |
 
 ### Saving plots to disk
 
-`save_condition_plot` writes a single figure and `save_ablation_plots` writes the full standard suite for one experiment run:
+`save_condition_plot` writes the forecast against the observations of one condition, and `save_ablation_plots` writes the standard suite for the results of one experiment run:
 
 ```python
-from twiga.core.plot import save_condition_plot, save_ablation_plots
+from pathlib import Path
 
-# Save one figure
-save_condition_plot(p, path=Path("figures/mae_heatmap.html"))
+from twiga.core.plot import save_ablation_plots, save_condition_plot
 
-# Save the standard suite for an experiment run
-save_ablation_plots(
-    result=result,
-    output_dir=Path("figures/ganf_ablation"),
-    reference="baseline",
-    metrics=["mae", "rmse", "smape"],
+# One condition: the first 336 rows of its predictions, with the interval when lower and upper columns exist
+save_condition_plot(predictions, "baseline", "ETTh1", "etth1", Path("figures/conditions"), title="Baseline on ETTh1")
+
+# The standard suite for an experiment run; returns the folder that holds the figures
+folder = save_ablation_plots(
+    Path("results/ganf_ablation"),
+    prefix="ganf_ablation",
+    name="GANF ablation",
+    reference={"ETTh1": "baseline"},
+    metric_types=["point"],
+    fmt="png",
 )
 ```
 

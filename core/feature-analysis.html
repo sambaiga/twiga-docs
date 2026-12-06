@@ -762,12 +762,11 @@
 
 <span class="n">scores</span> <span class="o">=</span> <span class="n">rank_correlation</span><span class="p">(</span>
     <span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
-    <span class="n">target</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>
-    <span class="n">features</span><span class="o">=</span><span class="p">[</span><span class="s2">"temperature"</span><span class="p">,</span> <span class="s2">"ghi"</span><span class="p">,</span> <span class="s2">"wind_speed"</span><span class="p">],</span>
+    <span class="n">target_col</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>
+    <span class="n">variable_cols</span><span class="o">=</span><span class="p">[</span><span class="s2">"temperature"</span><span class="p">,</span> <span class="s2">"ghi"</span><span class="p">,</span> <span class="s2">"wind_speed"</span><span class="p">],</span>
     <span class="n">method</span><span class="o">=</span><span class="s2">"spearman"</span><span class="p">,</span>  <span class="c1"># "pearson" | "spearman" | "kendall"</span>
-    <span class="n">threshold</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span>  <span class="c1"># optional: drop features below this absolute score</span>
 <span class="p">)</span>
-<span class="c1"># Returns DataFrame with columns feature, target and correlation, sorted descending</span>
+<span class="c1"># Returns a DataFrame with the columns target, feature and correlation</span>
 </pre></div>
 </div>
 </section>
@@ -776,13 +775,14 @@
 <p>Computes the ANOVA F-score between continuous features and a target for regression tasks.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_anova_f</span>
 
-<span class="n">scores</span> <span class="o">=</span> <span class="n">compute_anova_f</span><span class="p">(</span>
+<span class="n">f_scores</span><span class="p">,</span> <span class="n">p_values</span> <span class="o">=</span> <span class="n">compute_anova_f</span><span class="p">(</span>
     <span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
     <span class="n">target</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>
     <span class="n">features</span><span class="o">=</span><span class="n">feature_columns</span><span class="p">,</span>
     <span class="n">task</span><span class="o">=</span><span class="s2">"regression"</span><span class="p">,</span>
     <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># normalise scores to [0, 1]</span>
 <span class="p">)</span>
+<span class="c1"># Returns the F-scores and the p-values, each as a DataFrame</span>
 </pre></div>
 </div>
 </section>
@@ -807,10 +807,10 @@
 
 <span class="n">scores</span> <span class="o">=</span> <span class="n">compute_xicorr</span><span class="p">(</span>
     <span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
-    <span class="n">target</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>
-    <span class="n">features</span><span class="o">=</span><span class="n">feature_columns</span><span class="p">,</span>
+    <span class="n">target_col</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>
+    <span class="n">variable_cols</span><span class="o">=</span><span class="n">feature_columns</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="c1"># Returns DataFrame sorted descending by xi score</span>
+<span class="c1"># Returns a DataFrame with the columns col2, col1, xicor and p_value</span>
 </pre></div>
 </div>
 </section>
@@ -908,13 +908,13 @@
 <p>Computes the Predictive Power Score (PPS): an asymmetric, normalised score in [0, 1] that measures how well a feature predicts a target using a decision tree. A score of 0 means no predictive value; 1 means perfect prediction.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_ppscore</span>
 
-<span class="n">scores</span> <span class="o">=</span> <span class="n">compute_ppscore</span><span class="p">(</span>
-    <span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
-    <span class="n">target</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>
-    <span class="n">features</span><span class="o">=</span><span class="n">feature_columns</span><span class="p">,</span>
-    <span class="n">catch_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># return error dict instead of raising on failure</span>
+<span class="n">score</span> <span class="o">=</span> <span class="n">compute_ppscore</span><span class="p">(</span>
+    <span class="n">df</span><span class="p">,</span>
+    <span class="n">x</span><span class="o">=</span><span class="s2">"temperature"</span><span class="p">,</span>  <span class="c1"># the feature</span>
+    <span class="n">y</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span>  <span class="c1"># the target</span>
+    <span class="n">catch_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># return an error entry instead of raising on failure</span>
 <span class="p">)</span>
-<span class="c1"># Returns a dict: {feature_name: {"ppscore": float, "model_score": float, ...}}</span>
+<span class="c1"># Returns a dict for the pair (x, y) with the keys ppscore, case, baseline_score and model_score</span>
 </pre></div>
 </div>
 </section>
@@ -1240,15 +1240,14 @@
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_acf_values</span><span class="p">,</span> <span class="n">get_pacf_values</span><span class="p">,</span> <span class="n">estimate_ar_order</span>
 
 <span class="c1"># Autocorrelation function</span>
-<span class="n">acf_df</span> <span class="o">=</span> <span class="n">get_acf_values</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
-<span class="c1"># Returns DataFrame: lag, acf, lower_ci, upper_ci</span>
+<span class="n">acf</span><span class="p">,</span> <span class="n">confidence</span> <span class="o">=</span> <span class="n">get_acf_values</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">maxlag</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+<span class="c1"># acf has shape (maxlag,); confidence has shape (maxlag, 2) with the lower and upper bounds</span>
 
 <span class="c1"># Partial autocorrelation function</span>
-<span class="n">pacf_df</span> <span class="o">=</span> <span class="n">get_pacf_values</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
-<span class="c1"># Returns DataFrame: lag, pacf, lower_ci, upper_ci</span>
+<span class="n">pacf</span><span class="p">,</span> <span class="n">confidence</span> <span class="o">=</span> <span class="n">get_pacf_values</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">maxlag</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
 
 <span class="c1"># Suggest AR order from PACF</span>
-<span class="n">p</span> <span class="o">=</span> <span class="n">estimate_ar_order</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="mi">48</span><span class="p">)</span>
+<span class="n">lags</span><span class="p">,</span> <span class="n">order</span> <span class="o">=</span> <span class="n">estimate_ar_order</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">maxlag</span><span class="o">=</span><span class="mi">48</span><span class="p">)</span>  <span class="c1"># significant lags and their count</span>
 </pre></div>
 </div>
 </section>
@@ -1282,7 +1281,7 @@
 <span class="n">ae</span> <span class="o">=</span> <span class="n">get_approx_entropy</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">"chebyshev"</span><span class="p">)</span>
 
 <span class="c1"># Sample entropy: less biased than ApEn for short series</span>
-<span class="n">se</span> <span class="o">=</span> <span class="n">get_sample_entropy</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">"chebyshev"</span><span class="p">)</span>
+<span class="n">se</span> <span class="o">=</span> <span class="n">get_sample_entropy</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 
 <span class="c1"># Hurst exponent: long-range dependence (0.5 = random walk, &gt;0.5 = trending)</span>
 <span class="n">h</span> <span class="o">=</span> <span class="n">get_hurst_exponent</span><span class="p">(</span><span class="n">series</span><span class="p">)</span>
@@ -1436,14 +1435,14 @@
 <h2>Utilities<a class="headerlink" href="#utilities" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.core.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalise_series</span><span class="p">,</span> <span class="n">get_optimal_lags</span><span class="p">,</span> <span class="n">prepare_data</span>
 
-<span class="c1"># Normalise a series to [0, 1] or standardise to zero mean / unit variance</span>
-<span class="n">norm</span> <span class="o">=</span> <span class="n">normalise_series</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"minmax"</span><span class="p">)</span>  <span class="c1"># "minmax" | "zscore"</span>
+<span class="c1"># Centre a series and scale it to unit variance</span>
+<span class="n">norm</span> <span class="o">=</span> <span class="n">normalise_series</span><span class="p">(</span><span class="n">series</span><span class="p">)</span>
 
-<span class="c1"># Estimate optimal lag order (AIC/BIC information criterion)</span>
-<span class="n">lag</span> <span class="o">=</span> <span class="n">get_optimal_lags</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">max_lag</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">criterion</span><span class="o">=</span><span class="s2">"aic"</span><span class="p">)</span>
+<span class="c1"># Lag order chosen by each information criterion</span>
+<span class="n">lags</span> <span class="o">=</span> <span class="n">get_optimal_lags</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">max_lags</span><span class="o">=</span><span class="mi">48</span><span class="p">)</span>  <span class="c1"># dict with the keys AIC, BIC and HQIC</span>
 
-<span class="c1"># Prepare a feature matrix and target vector from a DataFrame</span>
-<span class="n">X</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">prepare_data</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="n">feature_columns</span><span class="p">)</span>
+<span class="c1"># Clean a value column for the entropy measures: valid positive values only</span>
+<span class="n">clean</span> <span class="o">=</span> <span class="n">prepare_data</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">value_col_name</span><span class="o">=</span><span class="s2">"load_mw"</span><span class="p">,</span> <span class="n">timestamp_col_name</span><span class="o">=</span><span class="s2">"timestamp"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
