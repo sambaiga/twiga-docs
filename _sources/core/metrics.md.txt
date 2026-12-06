@@ -72,6 +72,31 @@ If `metric_names` is `None`, all available metrics are computed.
 
 Defined in `twiga/core/metrics/interval.py`. Used via `evaluate_interval_forecast()`.
 
+The coverage-width-error score (CWE) is the harmonic mean of a width kernel and a miscoverage kernel. The kernel $f(x)=2x/(1+x^2)$ equals one at $x=1$ and is the same at $x$ and $1/x$, so an interval twice too narrow and one twice too wide are charged alike.
+
+::::{grid} 1 1 2 2
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/cwe-kernel.svg
+:alt: The CWE kernel is symmetric in the ratio and the reciprocal.
+:width: 100%
+
+The CWE kernel is symmetric in the ratio and the reciprocal.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/cwe-surface.svg
+:alt: The CWE score over the miscoverage and width ratios; the star marks the optimum.
+:width: 100%
+
+The CWE score over the miscoverage and width ratios; the star marks the optimum.
+```
+:::
+::::
+
+
 | Metric | Key | Formula | Description |
 |---|---|---|---|
 | Winkler Score | `winkler_score` | $\frac{1}{n}\!\sum_t\!\left[(U_t\!-\!L_t) + \frac{2}{\alpha}(L_t\!-\!y_t)\mathbf{1}_{y_t < L_t} + \frac{2}{\alpha}(y_t\!-\!U_t)\mathbf{1}_{y_t > U_t}\right]$ | Penalises both interval width and missed coverage |
@@ -171,6 +196,53 @@ metrics_df = evaluate_interval_forecast(result, alpha=0.1, spread="mad", nmpi_sc
 ## Quantile Forecast Metrics
 
 Defined in `twiga/core/metrics/quantile.py`. Used via `evaluate_quantile_forecast()`.
+
+The pinball loss weighs an outcome above the forecast by the quantile level and one below it by one minus the level, so a forecast of the 0.9 quantile is penalised nine times more for undershooting than for overshooting. The CRPS is the area between the forecast distribution function and the step at the outcome, so a sharp forecast centred near the outcome scores better than a wide one.
+
+::::{grid} 1 1 2 2
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/pinball-median.svg
+:alt: Pinball loss at the median: both arms have slope 0.5.
+:width: 100%
+
+Pinball loss at the median: both arms have slope 0.5.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/pinball-upper.svg
+:alt: Pinball loss at level 0.9: an outcome above the forecast costs nine times as much.
+:width: 100%
+
+Pinball loss at level 0.9: an outcome above the forecast costs nine times as much.
+```
+:::
+::::
+
+::::{grid} 1 1 2 2
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/crps-wide.svg
+:alt: CRPS of a wide forecast: the shaded area is the score.
+:width: 100%
+
+CRPS of a wide forecast: the shaded area is the score.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/crps-sharp.svg
+:alt: CRPS of a sharp forecast of the same outcome: a smaller area.
+:width: 100%
+
+CRPS of a sharp forecast of the same outcome: a smaller area.
+```
+:::
+::::
+
 
 | Metric | Key | Formula | Description |
 |---|---|---|---|
