@@ -35,7 +35,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/twiga.css?v=689b4a78" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/twiga.css?v=e6183b89" />
     <link crossorigin="anonymous" rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
   
   <!-- So that users can add custom icons -->
@@ -60,6 +60,7 @@
     <script crossorigin="anonymous" data-jupyter-widgets-cdn="https://cdn.jsdelivr.net/npm/" src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@1.0.6/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/notebooks/18-foundational-models';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../_static/js/codefold.js?v=ff29c8f0"></script>
     <link rel="icon" href="../../_static/twiga-icon.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -685,15 +686,16 @@
 <p><img alt="Level" src="https://img.shields.io/badge/level-intermediate-yellow" /> <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-blue" /> <img alt="Twiga" src="https://img.shields.io/badge/twiga-forecast-orange" /> <img alt="Time" src="https://img.shields.io/badge/time-~35%20min-lightgrey" /></p>
 <hr class="docutils" />
 <p><strong>What you’ll build</strong></p>
-<p>Five zero-shot probabilistic forecasts on the same dataset, using five different foundation models:</p>
+<p>Six zero-shot probabilistic forecasts on the same dataset, using six different foundation models:</p>
 <ul class="simple">
 <li><p><strong>Chronos-2</strong>: Amazon’s 12B-parameter autoregressive transformer (21 quantiles).</p></li>
 <li><p><strong>TabICLv2</strong>: A tabular foundation model that performs forecasting via in-context learning on engineered temporal features (9 quantiles).</p></li>
 <li><p><strong>Moirai 2.0</strong>: Salesforce’s universal time-series transformer; quantile output via the <code class="docutils literal notranslate"><span class="pre">uni2ts</span></code> package (9 quantiles).</p></li>
 <li><p><strong>TimesFM 2.5</strong>: Google’s 200M decoder-only transformer with a 16k context and a continuous quantile head (9 quantiles).</p></li>
 <li><p><strong>Lag-Llama</strong>: A decoder-only transformer using lag features; the first open-source TSFM (sample-based → 9 quantiles).</p></li>
+<li><p><strong>Timestral</strong>: Mistral AI’s open-weight 209M-parameter transformer with a 32k context and 21 native quantiles.</p></li>
 </ul>
-<p>All five download pre-trained weights and produce quantile predictions <strong>without training on your data</strong>. We then benchmark them against a seasonal-naive baseline.</p>
+<p>All six download pre-trained weights and produce quantile predictions <strong>without training on your data</strong>. We then benchmark them against a seasonal-naive baseline.</p>
 <p><strong>Prerequisites</strong></p>
 <ul class="simple">
 <li><p><span class="xref myst">01: Getting Started</span> (DataPipelineConfig, TwigaForecaster)</p></li>
@@ -704,7 +706,7 @@
 <p>By the end of this notebook you will be able to:</p>
 <ol class="arabic simple">
 <li><p>Explain the paradigm shift: pre-trained, task-agnostic models vs. data-specific learning</p></li>
-<li><p>Load and evaluate five zero-shot quantile forecasters side-by-side</p></li>
+<li><p>Load and evaluate six zero-shot quantile forecasters side-by-side</p></li>
 <li><p>Compare different foundation-model architectures (autoregressive, in-context tabular, universal transformer, lag-feature decoder)</p></li>
 <li><p>Interpret when foundation models excel vs. when domain-specific fine-tuning wins</p></li>
 <li><p>Visualise quantile fan charts and coverage plots from foundation models</p></li>
@@ -1474,9 +1476,69 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </div>
 </section>
 </section>
-<section id="benchmark-five-foundation-models-vs-a-simple-baseline">
-<span id="8-benchmark-five-foundation-models-vs-a-simple-baseline"></span><h2>8. Benchmark: Five foundation models vs a simple baseline<a class="headerlink" href="#benchmark-five-foundation-models-vs-a-simple-baseline" title="Link to this heading">#</a></h2>
-<p>Compare all five zero-shot foundation models against a seasonal-naive baseline on the same test set.</p>
+<section id="zero-shot-timestral-foundation-model">
+<span id="8-zero-shot-timestral-foundation-model"></span><h2>8. Zero-Shot Timestral Foundation Model<a class="headerlink" href="#zero-shot-timestral-foundation-model" title="Link to this heading">#</a></h2>
+<p><strong>Timestral</strong> (Mistral AI) is an open-weight family of time-series foundation models. We use the 209M-parameter checkpoint, which reads up to 32,768 context steps, forecasts up to 1,024 steps in one pass and returns 21 native quantile levels; twiga reduces them to the standard 9-quantile grid for the benchmark.</p>
+<blockquote>
+<div><p>Timestral is not on PyPI. Install it from source, then the checkpoint downloads from Hugging Face on first use. The weights carry their own licence, so read it before redistributing:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pip</span> <span class="n">install</span> <span class="n">git</span><span class="o">+</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">github</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">mistralai</span><span class="o">/</span><span class="n">timestral</span><span class="o">.</span><span class="n">git</span>
+</pre></div>
+</div>
+</div></blockquote>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.foundational.timestral_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimestralConfig</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">timestral_config</span> <span class="o">=</span> <span class="n">TimestralConfig</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)</span>
+    <span class="n">forecaster_timestral</span> <span class="o">=</span> <span class="n">TwigaForecaster</span><span class="p">(</span>
+        <span class="n">data_params</span><span class="o">=</span><span class="n">data_config</span><span class="p">,</span>
+        <span class="n">model_params</span><span class="o">=</span><span class="p">[</span><span class="n">timestral_config</span><span class="p">],</span>
+        <span class="n">cv_params</span><span class="o">=</span><span class="n">train_config</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">forecaster_timestral</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="o">=</span><span class="n">train_df</span><span class="p">)</span>
+    <span class="n">timestral_available</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Timestral zero-shot model ready for inference."</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="n">timestral_available</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">pred_timestral</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+    <span class="n">metric_timestral</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Timestral unavailable (timestral not installed): </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<section id="evaluate-timestral-s-quantile-forecast">
+<span id="evaluate-timestrals-quantile-forecast"></span><h3>Evaluate Timestral’s quantile forecast<a class="headerlink" href="#evaluate-timestral-s-quantile-forecast" title="Link to this heading">#</a></h3>
+<p>Timestral emits 21 native quantile levels. Twiga reduces them to its standard 9-quantile grid and evaluates through the same quantile-forecast path as the other foundation models.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="n">timestral_available</span><span class="p">:</span>
+    <span class="n">pred_timestral</span><span class="p">,</span> <span class="n">metric_timestral</span> <span class="o">=</span> <span class="n">forecaster_timestral</span><span class="o">.</span><span class="n">evaluate_quantile_forecast</span><span class="p">(</span><span class="n">test_df</span><span class="o">=</span><span class="n">test_df</span><span class="p">)</span>
+    <span class="n">clear_output</span><span class="p">()</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Timestral evaluation complete."</span><span class="p">)</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Predictions shape: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">pred_timestral</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Timestral skipped - not available in this environment."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="n">timestral_available</span><span class="p">:</span>
+    <span class="n">get_metric_table</span><span class="p">(</span><span class="n">metric_timestral</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Timestral skipped - no metrics table to display."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="benchmark-six-foundation-models-vs-a-simple-baseline">
+<span id="9-benchmark-six-foundation-models-vs-a-simple-baseline"></span><h2>9. Benchmark: Six foundation models vs a simple baseline<a class="headerlink" href="#benchmark-six-foundation-models-vs-a-simple-baseline" title="Link to this heading">#</a></h2>
+<p>Compare all six zero-shot foundation models against a seasonal-naive baseline on the same test set.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.baseline.seasonal_naive_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">SEASONALNAIVEConfig</span>
@@ -1600,7 +1662,15 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">metrics_all</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
     <span class="p">[</span>
         <span class="n">df</span>
-        <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="p">[</span><span class="n">metric_chronos</span><span class="p">,</span> <span class="n">metric_tabicl</span><span class="p">,</span> <span class="n">metric_moirai</span><span class="p">,</span> <span class="n">metric_timesfm</span><span class="p">,</span> <span class="n">metric_lagllama</span><span class="p">,</span> <span class="n">metric_seasonal</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="p">[</span>
+            <span class="n">metric_chronos</span><span class="p">,</span>
+            <span class="n">metric_tabicl</span><span class="p">,</span>
+            <span class="n">metric_moirai</span><span class="p">,</span>
+            <span class="n">metric_timesfm</span><span class="p">,</span>
+            <span class="n">metric_lagllama</span><span class="p">,</span>
+            <span class="n">metric_timestral</span><span class="p">,</span>
+            <span class="n">metric_seasonal</span><span class="p">,</span>
+        <span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">df</span><span class="o">.</span><span class="n">empty</span>
     <span class="p">],</span>
     <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -1743,9 +1813,9 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </div>
 </section>
 <section id="key-insights">
-<span id="9-key-insights"></span><h2>9. Key Insights<a class="headerlink" href="#key-insights" title="Link to this heading">#</a></h2>
-<section id="shared-strengths-all-five-foundation-models">
-<h3>Shared strengths (all five foundation models)<a class="headerlink" href="#shared-strengths-all-five-foundation-models" title="Link to this heading">#</a></h3>
+<span id="10-key-insights"></span><h2>10. Key Insights<a class="headerlink" href="#key-insights" title="Link to this heading">#</a></h2>
+<section id="shared-strengths-all-six-foundation-models">
+<h3>Shared strengths (all six foundation models)<a class="headerlink" href="#shared-strengths-all-six-foundation-models" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong>No training time</strong>: zero-shot, so <code class="docutils literal notranslate"><span class="pre">fit()</span></code> only loads pre-trained weights</p></li>
 <li><p><strong>Diverse pre-training</strong>: benefit from millions of cross-domain time series</p></li>
@@ -1757,7 +1827,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 <h3>Shared limitations<a class="headerlink" href="#shared-limitations" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong>Generic</strong>: no model has seen your specific operating conditions</p></li>
-<li><p><strong>Inference cost</strong>: all five are slow per window on CPU compared to a tuned QR-LightGBM; a GPU helps dramatically</p></li>
+<li><p><strong>Inference cost</strong>: all six are slow per window on CPU compared to a tuned QR-LightGBM; a GPU helps dramatically</p></li>
 <li><p><strong>Fixed (or near-fixed) quantile grids</strong>: Chronos-2 is fully fixed at 21; TabICL / Moirai accept a quantile list; TimesFM emits a fixed 9-quantile head: none let you request arbitrary precision below their grid resolution</p></li>
 <li><p><strong>Covariate support</strong>: the Twiga wrappers in this notebook ignore exogenous features: they pass only the target series through</p></li>
 </ul>
@@ -1785,12 +1855,16 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </section>
 </section>
 <section id="forecast-traces">
-<span id="10-forecast-traces"></span><h2>10. Forecast Traces<a class="headerlink" href="#forecast-traces" title="Link to this heading">#</a></h2>
+<span id="11-forecast-traces"></span><h2>11. Forecast Traces<a class="headerlink" href="#forecast-traces" title="Link to this heading">#</a></h2>
 <p>Visual comparison of predictions across the test set.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">preds_all</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
-    <span class="p">[</span><span class="n">df</span> <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="p">[</span><span class="n">pred_chronos</span><span class="p">,</span> <span class="n">pred_tabicl</span><span class="p">,</span> <span class="n">pred_moirai</span><span class="p">,</span> <span class="n">pred_timesfm</span><span class="p">,</span> <span class="n">pred_lagllama</span><span class="p">,</span> <span class="n">pred_seasonal</span><span class="p">]</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">df</span><span class="o">.</span><span class="n">empty</span><span class="p">],</span>
+    <span class="p">[</span>
+        <span class="n">df</span>
+        <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="p">[</span><span class="n">pred_chronos</span><span class="p">,</span> <span class="n">pred_tabicl</span><span class="p">,</span> <span class="n">pred_moirai</span><span class="p">,</span> <span class="n">pred_timesfm</span><span class="p">,</span> <span class="n">pred_lagllama</span><span class="p">,</span> <span class="n">pred_timestral</span><span class="p">,</span> <span class="n">pred_seasonal</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">df</span><span class="o">.</span><span class="n">empty</span>
+    <span class="p">],</span>
     <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -1801,7 +1875,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
     <span class="n">model_col</span><span class="o">=</span><span class="s2">"Model"</span><span class="p">,</span>
     <span class="n">n_samples_per_model</span><span class="o">=</span><span class="mi">7</span> <span class="o">*</span> <span class="mi">48</span><span class="p">,</span>  <span class="c1"># first 7 days of test set</span>
     <span class="n">y_label</span><span class="o">=</span><span class="s2">"Net Load (kW)"</span><span class="p">,</span>
-    <span class="n">title</span><span class="o">=</span><span class="s2">"Chronos-2 vs TabICL vs Moirai vs TimesFM vs Lag-Llama vs Seasonal-Naive: first 7 days of test set"</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"Six foundation models vs Seasonal-Naive: first 7 days of test set"</span><span class="p">,</span>
     <span class="n">fig_width</span><span class="o">=</span><span class="mi">1200</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">plot</span>
@@ -2112,7 +2186,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </div>
 </section>
 <section id="context-length-sensitivity">
-<span id="11-context-length-sensitivity"></span><h2>11. Context-Length Sensitivity<a class="headerlink" href="#context-length-sensitivity" title="Link to this heading">#</a></h2>
+<span id="12-context-length-sensitivity"></span><h2>12. Context-Length Sensitivity<a class="headerlink" href="#context-length-sensitivity" title="Link to this heading">#</a></h2>
 <p>How much past does each foundation model need to see? We sweep the lookback window across two horizons:</p>
 <ul class="simple">
 <li><p><strong>Short-term (1-day ahead, h = 48 steps):</strong> contexts of 2 days · 1 week · 2 weeks · 1 month.</p></li>
@@ -2129,6 +2203,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 <span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.foundational.moirai_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">MoiraiConfig</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.foundational.tabicl_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">TabICLConfig</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.foundational.timesfm_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimesFMConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">twiga.models.foundational.timestral_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimestralConfig</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">make_model_configs</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">tabicl_max_context</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4096</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]]:</span>
@@ -2145,6 +2220,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
         <span class="p">),</span>
         <span class="p">(</span><span class="s2">"TimesFM"</span><span class="p">,</span> <span class="n">TimesFMConfig</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)),</span>
         <span class="p">(</span><span class="s2">"Lag-Llama"</span><span class="p">,</span> <span class="n">LagLlamaConfig</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">,</span> <span class="n">num_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">)),</span>
+        <span class="p">(</span><span class="s2">"Timestral"</span><span class="p">,</span> <span class="n">TimestralConfig</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)),</span>
     <span class="p">]</span>
 
 
@@ -2204,7 +2280,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </div>
 </div>
 <section id="short-term-horizon-1-day-ahead-h-48">
-<span id="111-short-term-horizon---1-day-ahead-h--48"></span><h3>11.1 Short-term horizon - 1 day ahead (h = 48)<a class="headerlink" href="#short-term-horizon-1-day-ahead-h-48" title="Link to this heading">#</a></h3>
+<span id="121-short-term-horizon---1-day-ahead-h--48"></span><h3>12.1 Short-term horizon - 1 day ahead (h = 48)<a class="headerlink" href="#short-term-horizon-1-day-ahead-h-48" title="Link to this heading">#</a></h3>
 <p>Sweep contexts: 2 days · 1 week · 2 weeks · 1 month.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -2695,7 +2771,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </div>
 </section>
 <section id="long-term-horizon-1-week-ahead-h-336">
-<span id="112-long-term-horizon---1-week-ahead-h--336"></span><h3>11.2 Long-term horizon - 1 week ahead (h = 336)<a class="headerlink" href="#long-term-horizon-1-week-ahead-h-336" title="Link to this heading">#</a></h3>
+<span id="122-long-term-horizon---1-week-ahead-h--336"></span><h3>12.2 Long-term horizon - 1 week ahead (h = 336)<a class="headerlink" href="#long-term-horizon-1-week-ahead-h-336" title="Link to this heading">#</a></h3>
 <p>Sweep contexts: 1 week · 2 weeks · 1 month · 2 months · 3 months. We raise TabICL’s <code class="docutils literal notranslate"><span class="pre">max_context_length</span></code> to 5000 so the 3-month context (4320 steps) fits.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -3100,7 +3176,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 </div>
 </section>
 <section id="reading-the-plots">
-<span id="113-reading-the-plots"></span><h3>11.3 Reading the plots<a class="headerlink" href="#reading-the-plots" title="Link to this heading">#</a></h3>
+<span id="123-reading-the-plots"></span><h3>12.3 Reading the plots<a class="headerlink" href="#reading-the-plots" title="Link to this heading">#</a></h3>
 <p>A few things to look for:</p>
 <ul class="simple">
 <li><p><strong>Where does each model’s MAE curve flatten?</strong> That’s the “enough context” point for that model.</p></li>
@@ -3121,6 +3197,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 <li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Loaded and evaluated Moirai 2.0 (universal transformer)</p></li>
 <li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Loaded and evaluated TimesFM 2.5 (decoder-only transformer)</p></li>
 <li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Loaded and evaluated Lag-Llama (lag-feature decoder)</p></li>
+<li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Loaded and evaluated Timestral (open-weight 209M transformer)</p></li>
 <li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Trained a Seasonal-Naive baseline</p></li>
 <li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Built a side-by-side benchmark table</p></li>
 <li class="task-list-item"><p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox">Visualised forecast traces</p></li>
@@ -3139,7 +3216,7 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 <h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong><span class="xref myst">10: Conformal Prediction</span></strong>: Add coverage guarantees to any forecast</p></li>
-<li><p><strong>Ensemble</strong>: Combine Chronos-2 + TabICL + Moirai + TimesFM + Lag-Llama + QR-LightGBM for robustness</p></li>
+<li><p><strong>Ensemble</strong>: Combine Chronos-2 + TabICL + Moirai + TimesFM + Lag-Llama + Timestral + QR-LightGBM for robustness</p></li>
 <li><p><strong>Fine-tuning</strong> (Phase 2, coming soon): Train foundation models on your data while retaining the pre-training prior</p></li>
 </ul>
 </section>
@@ -3223,19 +3300,23 @@ The <code class="docutils literal notranslate"><span class="pre">lookback_window
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate-lag-llama-s-quantile-forecast">Evaluate Lag-Llama’s quantile forecast</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#benchmark-five-foundation-models-vs-a-simple-baseline">8. Benchmark: Five foundation models vs a simple baseline</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#key-insights">9. Key Insights</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-strengths-all-five-foundation-models">Shared strengths (all five foundation models)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zero-shot-timestral-foundation-model">8. Zero-Shot Timestral Foundation Model</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate-timestral-s-quantile-forecast">Evaluate Timestral’s quantile forecast</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#benchmark-six-foundation-models-vs-a-simple-baseline">9. Benchmark: Six foundation models vs a simple baseline</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#key-insights">10. Key Insights</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-strengths-all-six-foundation-models">Shared strengths (all six foundation models)</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-limitations">Shared limitations</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#when-learned-per-dataset-models-win">When learned (per-dataset) models win</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#phase-2-fine-tuning">Phase 2: Fine-tuning</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#forecast-traces">10. Forecast Traces</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#context-length-sensitivity">11. Context-Length Sensitivity</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#short-term-horizon-1-day-ahead-h-48">11.1 Short-term horizon - 1 day ahead (h = 48)</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#long-term-horizon-1-week-ahead-h-336">11.2 Long-term horizon - 1 week ahead (h = 336)</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reading-the-plots">11.3 Reading the plots</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#forecast-traces">11. Forecast Traces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#context-length-sensitivity">12. Context-Length Sensitivity</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#short-term-horizon-1-day-ahead-h-48">12.1 Short-term horizon - 1 day ahead (h = 48)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#long-term-horizon-1-week-ahead-h-336">12.2 Long-term horizon - 1 week ahead (h = 336)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reading-the-plots">12.3 Reading the plots</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>

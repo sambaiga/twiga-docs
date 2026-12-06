@@ -14,15 +14,16 @@
     "\n",
     "**What you'll build**\n",
     "\n",
-    "Five zero-shot probabilistic forecasts on the same dataset, using five different foundation models:\n",
+    "Six zero-shot probabilistic forecasts on the same dataset, using six different foundation models:\n",
     "\n",
     "- **Chronos-2**: Amazon's 12B-parameter autoregressive transformer (21 quantiles).\n",
     "- **TabICLv2**: A tabular foundation model that performs forecasting via in-context learning on engineered temporal features (9 quantiles).\n",
     "- **Moirai 2.0**: Salesforce's universal time-series transformer; quantile output via the ``uni2ts`` package (9 quantiles).\n",
     "- **TimesFM 2.5**: Google's 200M decoder-only transformer with a 16k context and a continuous quantile head (9 quantiles).\n",
     "- **Lag-Llama**: A decoder-only transformer using lag features; the first open-source TSFM (sample-based → 9 quantiles).\n",
+    "- **Timestral**: Mistral AI's open-weight 209M-parameter transformer with a 32k context and 21 native quantiles.\n",
     "\n",
-    "All five download pre-trained weights and produce quantile predictions **without training on your data**. We then benchmark them against a seasonal-naive baseline.\n",
+    "All six download pre-trained weights and produce quantile predictions **without training on your data**. We then benchmark them against a seasonal-naive baseline.\n",
     "\n",
     "**Prerequisites**\n",
     "- [01: Getting Started](01-getting-started.ipynb) (DataPipelineConfig, TwigaForecaster)\n",
@@ -34,7 +35,7 @@
     "By the end of this notebook you will be able to:\n",
     "\n",
     "1. Explain the paradigm shift: pre-trained, task-agnostic models vs. data-specific learning\n",
-    "2. Load and evaluate five zero-shot quantile forecasters side-by-side\n",
+    "2. Load and evaluate six zero-shot quantile forecasters side-by-side\n",
     "3. Compare different foundation-model architectures (autoregressive, in-context tabular, universal transformer, lag-feature decoder)\n",
     "4. Interpret when foundation models excel vs. when domain-specific fine-tuning wins\n",
     "5. Visualise quantile fan charts and coverage plots from foundation models\n"
@@ -1049,9 +1050,84 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "## 8. Benchmark: Five foundation models vs a simple baseline\n",
+    "## 8. Zero-Shot Timestral Foundation Model\n",
     "\n",
-    "Compare all five zero-shot foundation models against a seasonal-naive baseline on the same test set.\n"
+    "**Timestral** (Mistral AI) is an open-weight family of time-series foundation models. We use the 209M-parameter checkpoint, which reads up to 32,768 context steps, forecasts up to 1,024 steps in one pass and returns 21 native quantile levels; twiga reduces them to the standard 9-quantile grid for the benchmark.\n",
+    "\n",
+    "> Timestral is not on PyPI. Install it from source, then the checkpoint downloads from Hugging Face on first use. The weights carry their own licence, so read it before redistributing:\n",
+    "> ```\n",
+    "> pip install git+https://github.com/mistralai/timestral.git\n",
+    "> ```"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "from twiga.models.foundational.timestral_model import TimestralConfig\n",
+    "\n",
+    "try:\n",
+    "    timestral_config = TimestralConfig(device=\"cpu\")\n",
+    "    forecaster_timestral = TwigaForecaster(\n",
+    "        data_params=data_config,\n",
+    "        model_params=[timestral_config],\n",
+    "        cv_params=train_config,\n",
+    "    )\n",
+    "    forecaster_timestral.fit(train_df=train_df)\n",
+    "    timestral_available = True\n",
+    "    log.info(\"Timestral zero-shot model ready for inference.\")\n",
+    "except ImportError as e:\n",
+    "    timestral_available = False\n",
+    "    pred_timestral = pd.DataFrame()\n",
+    "    metric_timestral = pd.DataFrame()\n",
+    "    log.warning(\"Timestral unavailable (timestral not installed): %s\", e)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "### Evaluate Timestral's quantile forecast\n",
+    "\n",
+    "Timestral emits 21 native quantile levels. Twiga reduces them to its standard 9-quantile grid and evaluates through the same quantile-forecast path as the other foundation models."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "if timestral_available:\n",
+    "    pred_timestral, metric_timestral = forecaster_timestral.evaluate_quantile_forecast(test_df=test_df)\n",
+    "    clear_output()\n",
+    "    log.info(\"Timestral evaluation complete.\")\n",
+    "    log.info(\"Predictions shape: %s\", pred_timestral.shape)\n",
+    "else:\n",
+    "    log.info(\"Timestral skipped - not available in this environment.\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "if timestral_available:\n",
+    "    get_metric_table(metric_timestral)\n",
+    "else:\n",
+    "    log.info(\"Timestral skipped - no metrics table to display.\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 9. Benchmark: Six foundation models vs a simple baseline\n",
+    "\n",
+    "Compare all six zero-shot foundation models against a seasonal-naive baseline on the same test set.\n"
    ]
   },
   {
@@ -1318,7 +1394,15 @@
     "metrics_all = pd.concat(\n",
     "    [\n",
     "        df\n",
-    "        for df in [metric_chronos, metric_tabicl, metric_moirai, metric_timesfm, metric_lagllama, metric_seasonal]\n",
+    "        for df in [\n",
+    "            metric_chronos,\n",
+    "            metric_tabicl,\n",
+    "            metric_moirai,\n",
+    "            metric_timesfm,\n",
+    "            metric_lagllama,\n",
+    "            metric_timestral,\n",
+    "            metric_seasonal,\n",
+    "        ]\n",
     "        if not df.empty\n",
     "    ],\n",
     "    ignore_index=True,\n",
@@ -1353,9 +1437,9 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "## 9. Key Insights\n",
+    "## 10. Key Insights\n",
     "\n",
-    "### Shared strengths (all five foundation models)\n",
+    "### Shared strengths (all six foundation models)\n",
     "- **No training time**: zero-shot, so `fit()` only loads pre-trained weights\n",
     "- **Diverse pre-training**: benefit from millions of cross-domain time series\n",
     "- **Probabilistic by default**: every model emits quantile output without extra work\n",
@@ -1363,7 +1447,7 @@
     "\n",
     "### Shared limitations\n",
     "- **Generic**: no model has seen your specific operating conditions\n",
-    "- **Inference cost**: all five are slow per window on CPU compared to a tuned QR-LightGBM; a GPU helps dramatically\n",
+    "- **Inference cost**: all six are slow per window on CPU compared to a tuned QR-LightGBM; a GPU helps dramatically\n",
     "- **Fixed (or near-fixed) quantile grids**: Chronos-2 is fully fixed at 21; TabICL / Moirai accept a quantile list; TimesFM emits a fixed 9-quantile head: none let you request arbitrary precision below their grid resolution\n",
     "- **Covariate support**: the Twiga wrappers in this notebook ignore exogenous features: they pass only the target series through\n",
     "\n",
@@ -1392,7 +1476,7 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "## 10. Forecast Traces\n",
+    "## 11. Forecast Traces\n",
     "\n",
     "Visual comparison of predictions across the test set."
    ]
@@ -1717,7 +1801,11 @@
    ],
    "source": [
     "preds_all = pd.concat(\n",
-    "    [df for df in [pred_chronos, pred_tabicl, pred_moirai, pred_timesfm, pred_lagllama, pred_seasonal] if not df.empty],\n",
+    "    [\n",
+    "        df\n",
+    "        for df in [pred_chronos, pred_tabicl, pred_moirai, pred_timesfm, pred_lagllama, pred_timestral, pred_seasonal]\n",
+    "        if not df.empty\n",
+    "    ],\n",
     "    ignore_index=True,\n",
     ")\n",
     "\n",
@@ -1728,7 +1816,7 @@
     "    model_col=\"Model\",\n",
     "    n_samples_per_model=7 * 48,  # first 7 days of test set\n",
     "    y_label=\"Net Load (kW)\",\n",
-    "    title=\"Chronos-2 vs TabICL vs Moirai vs TimesFM vs Lag-Llama vs Seasonal-Naive: first 7 days of test set\",\n",
+    "    title=\"Six foundation models vs Seasonal-Naive: first 7 days of test set\",\n",
     "    fig_width=1200,\n",
     ")\n",
     "plot"
@@ -1738,7 +1826,7 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "## 11. Context-Length Sensitivity\n",
+    "## 12. Context-Length Sensitivity\n",
     "\n",
     "How much past does each foundation model need to see? We sweep the lookback window across two horizons:\n",
     "\n",
@@ -1761,6 +1849,7 @@
     "from twiga.models.foundational.moirai_model import MoiraiConfig\n",
     "from twiga.models.foundational.tabicl_model import TabICLConfig\n",
     "from twiga.models.foundational.timesfm_model import TimesFMConfig\n",
+    "from twiga.models.foundational.timestral_model import TimestralConfig\n",
     "\n",
     "\n",
     "def make_model_configs(*, tabicl_max_context: int = 4096) -> list[tuple[str, object]]:\n",
@@ -1777,6 +1866,7 @@
     "        ),\n",
     "        (\"TimesFM\", TimesFMConfig(device=\"cpu\")),\n",
     "        (\"Lag-Llama\", LagLlamaConfig(device=\"cpu\", num_samples=100)),\n",
+    "        (\"Timestral\", TimestralConfig(device=\"cpu\")),\n",
     "    ]\n",
     "\n",
     "\n",
@@ -1837,7 +1927,7 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "### 11.1 Short-term horizon - 1 day ahead (h = 48)\n",
+    "### 12.1 Short-term horizon - 1 day ahead (h = 48)\n",
     "\n",
     "Sweep contexts: 2 days · 1 week · 2 weeks · 1 month.\n"
    ]
@@ -2434,7 +2524,7 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "### 11.2 Long-term horizon - 1 week ahead (h = 336)\n",
+    "### 12.2 Long-term horizon - 1 week ahead (h = 336)\n",
     "\n",
     "Sweep contexts: 1 week · 2 weeks · 1 month · 2 months · 3 months. We raise TabICL's `max_context_length` to 5000 so the 3-month context (4320 steps) fits.\n"
    ]
@@ -2945,7 +3035,7 @@
    "cell_type": "markdown",
    "metadata": {},
    "source": [
-    "### 11.3 Reading the plots\n",
+    "### 12.3 Reading the plots\n",
     "\n",
     "A few things to look for:\n",
     "\n",
@@ -2969,6 +3059,7 @@
     "- [x] Loaded and evaluated Moirai 2.0 (universal transformer)\n",
     "- [x] Loaded and evaluated TimesFM 2.5 (decoder-only transformer)\n",
     "- [x] Loaded and evaluated Lag-Llama (lag-feature decoder)\n",
+    "- [x] Loaded and evaluated Timestral (open-weight 209M transformer)\n",
     "- [x] Trained a Seasonal-Naive baseline\n",
     "- [x] Built a side-by-side benchmark table\n",
     "- [x] Visualised forecast traces\n",
@@ -2985,7 +3076,7 @@
     "## Next Steps\n",
     "\n",
     "- **[10: Conformal Prediction](10-conformal-prediction.ipynb)**: Add coverage guarantees to any forecast\n",
-    "- **Ensemble**: Combine Chronos-2 + TabICL + Moirai + TimesFM + Lag-Llama + QR-LightGBM for robustness\n",
+    "- **Ensemble**: Combine Chronos-2 + TabICL + Moirai + TimesFM + Lag-Llama + Timestral + QR-LightGBM for robustness\n",
     "- **Fine-tuning** (Phase 2, coming soon): Train foundation models on your data while retaining the pre-training prior\n"
    ]
   }
