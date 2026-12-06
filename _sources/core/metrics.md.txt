@@ -397,6 +397,113 @@ metrics_df = get_probabilistic_metrics(true, samples=ensemble_samples)
 ```
 
 
+## Reading Calibration
+
+A probabilistic forecast is calibrated when its stated probabilities match how often the outcomes occur. Three pictures show it, and `plot_pit_histogram` and `plot_reliability_diagram` ([visualisation](../advanced/visualization.md)) draw them from your own forecasts.
+
+**Interval validity.** A 90 % interval should hold the outcome nine times in ten. A narrow interval misses too often, a wide one is safe but costs width that the decision-maker pays for.
+
+::::{grid} 1 1 3 3
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/interval-overconfident.svg
+:alt: Too narrow: the interval covers 0.63 of the outcomes.
+:width: 100%
+
+Too narrow: the interval covers 0.63 of the outcomes.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/interval-calibrated.svg
+:alt: Calibrated: coverage sits at the nominal 0.90.
+:width: 100%
+
+Calibrated: coverage sits at the nominal 0.90.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/interval-conservative.svg
+:alt: Too wide: every outcome is inside, at the price of width.
+:width: 100%
+
+Too wide: every outcome is inside, at the price of width.
+```
+:::
+::::
+
+**Reliability and PIT.** The reliability diagram plots empirical against nominal coverage over all central intervals; the line of a calibrated forecast is the diagonal. The probability integral transform (PIT) is the forecast distribution function at the outcome and is uniform when the forecast is calibrated: a U shape means too narrow, a hump means too wide.
+
+::::{grid} 1 1 2 2
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/reliability.svg
+:alt: Empirical against nominal coverage for three forecasts that differ only in spread.
+:width: 100%
+
+Empirical against nominal coverage for three forecasts that differ only in spread.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/pit-calibrated.svg
+:alt: PIT histogram of the calibrated forecast: flat, at the dashed density of one.
+:width: 100%
+
+PIT histogram of the calibrated forecast: flat, at the dashed density of one.
+```
+:::
+::::
+
+::::{grid} 1 1 2 2
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/pit-overconfident.svg
+:alt: PIT of the too narrow forecast: U-shaped, outcomes fall in the tails.
+:width: 100%
+
+PIT of the too narrow forecast: U-shaped, outcomes fall in the tails.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/pit-conservative.svg
+:alt: PIT of the too wide forecast: peaked at the centre.
+:width: 100%
+
+PIT of the too wide forecast: peaked at the centre.
+```
+:::
+::::
+
+**Coverage by hour.** One coverage number can hide where an interval fails. When the spread of the load follows the sun, an interval of constant width covers the midday outcomes far less than 90 % of the time, and one whose width follows the spread covers every hour at the nominal level. `conditional_cwe` and `stratified_coverage_test` score exactly this.
+
+::::{grid} 1 1 2 2
+:gutter: 2
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/coverage-by-hour-constant.svg
+:alt: A constant width: 0.90 overall, but about 0.62 at midday.
+:width: 100%
+
+A constant width: 0.90 overall, but about 0.62 at midday.
+```
+:::
+
+:::{grid-item}
+```{figure} ../tutorials/notebooks/figures/coverage-by-hour-following.svg
+:alt: A width that follows the spread: close to 0.90 at every hour.
+:width: 100%
+
+A width that follows the spread: close to 0.90 at every hour.
+```
+:::
+::::
+
 ## Tail, Stratified and Ensemble-Size-Free Scores
 
 The CRPS averages over the whole distribution, and the CWE averages coverage and width over the whole test period. Four scores answer narrower questions that arise when a forecast supports a decision against a limit.

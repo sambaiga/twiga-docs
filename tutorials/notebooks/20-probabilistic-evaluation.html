@@ -901,6 +901,22 @@
 <section id="is-the-whole-distribution-calibrated">
 <span id="4-is-the-whole-distribution-calibrated"></span><h2>4. Is the whole distribution calibrated?<a class="headerlink" href="#is-the-whole-distribution-calibrated" title="Link to this heading">#</a></h2>
 <p>If the forecast distribution is the true one, the PIT value <span class="math notranslate nohighlight">\(F(y)\)</span> of each observation is uniform on <span class="math notranslate nohighlight">\([0, 1]\)</span>, and its histogram is flat. A U shape means the forecast is too narrow; a hump means it is too wide; a slope means it is biased.</p>
+<p>The three shapes to expect, from forecasts that differ only in their spread:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Too narrow: U shape</p></th>
+<th class="head"><p>Calibrated: flat</p></th>
+<th class="head"><p>Too wide: hump</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><img alt="Too narrow: U shape" src="../../_images/pit-overconfident.svg" /></p></td>
+<td><p><img alt="Calibrated: flat" src="../../_images/pit-calibrated.svg" /></p></td>
+<td><p><img alt="Too wide: hump" src="../../_images/pit-conservative.svg" /></p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">panels</span> <span class="o">=</span> <span class="p">[</span>
@@ -1727,6 +1743,20 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">christoffersen_test</span></code>: is it 10%, and are hits independent from one step to the next?</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">stratified_coverage_test</span></code>: is it 10% within every stratum of a variable known at forecast time? Here the strata are eight groups of three hours of the day.</p></li>
 </ul>
+<p>A single coverage number can hide where the intervals fail. Below, an interval of constant width and one that follows the spread of the load both cover 90% overall.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Constant width</p></th>
+<th class="head"><p>Width follows the spread</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><img alt="Constant width" src="../../_images/coverage-by-hour-constant.svg" /></p></td>
+<td><p><img alt="Width follows the spread" src="../../_images/coverage-by-hour-following.svg" /></p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">hits</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="n">observed</span> <span class="o">&lt;</span> <span class="n">grid</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">|</span> <span class="p">(</span><span class="n">observed</span> <span class="o">&gt;</span> <span class="n">grid</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">grids</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -2219,6 +2249,33 @@
 </div>
 <p>Coverage is lowest from 19:00 to 23:00 UTC, the evening peak, and highest in the early morning. The intervals fail when the load is high, which is when an operator needs them. A narrow interval that misses the peak is not a sharp forecast; it is a miscalibrated one.</p>
 <p>The coverage-width-error score (CWE) combines coverage and width in one number between 0 and 1, higher is better. <code class="docutils literal notranslate"><span class="pre">conditional_cwe</span></code> computes it within each stratum and averages, so an interval cannot score well by over-covering the morning to make up for the evening.</p>
+<p>The CRPS is the area between the forecast distribution function and the step at the outcome. The CWE kernel scores a width ratio of 2 and one of 1/2 alike, and the score is highest where the width and miscoverage ratios are both one.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>CRPS, wide forecast</p></th>
+<th class="head"><p>CRPS, sharp forecast</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><img alt="CRPS, wide forecast" src="../../_images/crps-wide.svg" /></p></td>
+<td><p><img alt="CRPS, sharp forecast" src="../../_images/crps-sharp.svg" /></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>CWE kernel</p></th>
+<th class="head"><p>CWE score</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><img alt="CWE kernel" src="../../_images/cwe-kernel.svg" /></p></td>
+<td><p><img alt="CWE score" src="../../_images/cwe-surface.svg" /></p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">cwe</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span>
