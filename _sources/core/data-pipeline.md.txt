@@ -53,6 +53,8 @@ The `DataPipeline` class wires these stages together into a single `sklearn.pipe
 | `forecast_horizon` | `int \| str` | *required* | Number of future time steps to predict. Accepts an integer or a duration string (e.g. `"1D"`) resolved to steps via `period`. |
 | `latitude` | `float \| None` | `None` | Latitude for day/night feature calculation (required when `"day_night"` is in `calendar_features`). |
 | `longitude` | `float \| None` | `None` | Longitude for day/night feature calculation. |
+| `on_gap` | `str` | `"raise"` | `"raise"`, `"warn"` or `"ignore"`. Checked in `fit` on the training series: consecutive timestamps (per series for a panel) must be one `period` apart, because lags, windows and the horizon are counted in rows. The default stops with the number of missing periods and the first gaps. |
+| `timezone` | `str \| None` | `None` | IANA time zone of the naive timestamps, used by `day_night` (for example `"Africa/Dar_es_Salaam"`). `None` means UTC. |
 | `past_features` | `list[str] \| None` | `None` | Columns with unknown future values (past-only context). |
 | `calendar_features` | `list[str] \| None` | `None` | Temporal features to extract (see table below). |
 | `known_future_features` | `list[str] \| None` | `None` | External columns available for both past and future windows. |
@@ -120,7 +122,7 @@ The transformer delegates to `augment_timeseries_signature` which extracts 29 da
 | `dayofweek` / `wday` | Trigonometric | Day of week (1=Monday ... 7=Sunday). Fourier-encoded. |
 | `month` | Trigonometric | Month number (1--12). Fourier-encoded. |
 | `quarter` | Trigonometric | Quarter (1--4). Fourier-encoded. |
-| `day_night` | Binary | 1 during daylight, 0 at night. Computed from sunrise/sunset using the `astral` library. Requires `latitude` and `longitude`. |
+| `day_night` | Binary | 1 during daylight, 0 at night. Computed from sunrise/sunset using the `astral` library. Requires `latitude` and `longitude`. Naive timestamps are read as UTC unless `timezone` names their zone (for example `"Africa/Dar_es_Salaam"`). |
 | `weekend` | Binary | 1 for Saturday/Sunday, 0 otherwise. |
 | `am_pm` | Categorical | `"am"` or `"pm"`. |
 | `yday` | Integer | Day of the year (1--366). |
