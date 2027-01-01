@@ -908,7 +908,11 @@ floor; an all-zero lookback still uses scale 1).</p></li>
 <li><p><strong>window_stride</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Step between consecutive sliding
 windows. <code class="docutils literal notranslate"><span class="pre">1</span></code> = fully overlapping (maximum data augmentation).
 Set to <code class="docutils literal notranslate"><span class="pre">forecast_horizon</span></code> for non-overlapping windows,
-recommended for baseline evaluation. Defaults to 1.</p></li>
+recommended for baseline evaluation only: the stride applies to the
+training windows too, so a model that trains (ML, NN) sees one
+origin in <code class="docutils literal notranslate"><span class="pre">window_stride</span></code> and, with a daily cycle, one hour of the
+day. Train with 1 and use a separate configuration for the
+baselines. Defaults to 1.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1827,7 +1831,7 @@ AdamW-style <code class="docutils literal notranslate"><span class="pre">optimiz
 <dd class="field-odd"><p><strong>overrides</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Field values to replace.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../core/config.html#twiga.core.config.NeuralModelConfig" title="twiga.core.config.neural.NeuralModelConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">NeuralModelConfig</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../core/config.html#twiga.core.config.NeuralModelConfig" title="twiga.core.config.neural.model.NeuralModelConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">NeuralModelConfig</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The updated copy.</p>
@@ -2094,14 +2098,18 @@ when <code class="docutils literal notranslate"><span class="pre">None</span></c
 <td><p>Net load of one of 200 low-voltage feeders of Netze BW in Germany, with PV, from 2023-04-01 to 2025-03-31, and the ICON-D2 weather forecast</p></td>
 <td><p>CC-BY-4.0. Treutlein et al. (2025), FeederBW, Zenodo, <a class="reference external" href="https://doi.org/10.5281/zenodo.17831177">doi:10.5281/zenodo.17831177</a></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">load_kelmarsh_wind</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">load_ev_charging</span></code></p></td>
+<td><p>Hourly EV charging load of one of twelve residential sites in Norway, 2018 to 2021, modelled from 35,000 charging sessions</p></td>
+<td><p>CC-BY-4.0. Sørensen (2024), Electric vehicle charging dataset with 35,000 charging sessions from 12 residential locations in Norway, SINTEF, Zenodo, <a class="reference external" href="https://doi.org/10.5281/zenodo.12730566">doi:10.5281/zenodo.12730566</a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">load_kelmarsh_wind</span></code></p></td>
 <td><p>Power of the 12.3 MW Kelmarsh wind farm in England, every ten minutes in 2023 and 2024</p></td>
 <td><p>CC-BY-4.0. Plumley and Takeuchi (2025), Kelmarsh wind farm data, Zenodo, <a class="reference external" href="https://doi.org/10.5281/zenodo.16807551">doi:10.5281/zenodo.16807551</a>, released by Cubico Sustainable Investments Ltd</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The loaders resample the records (to 30 minutes for FeederBW, to one hour by default for Kelmarsh) and interpolate gaps, so the
+<p>The loaders resample the records (to 30 minutes for FeederBW, to one hour by default for Kelmarsh), interpolate gaps and, for the EV record, sum the modelled hourly energy of the sessions of one site and set the hours without a session to zero, so the
 data are changed from the originals, which the CC-BY-4.0 licence asks you to state. The number of interpolated periods is in
 <code class="docutils literal notranslate"><span class="pre">frame.attrs[&quot;filled&quot;]</span></code>.</p>
 <dl class="py function">
@@ -2180,6 +2188,34 @@ the installed power, in kW, of PV, EV chargers, heat pumps, batteries and other 
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the downloaded file differs from its pinned SHA-256.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py">
+<span class="sig-prename descclassname"><span class="pre">twiga.datasets.</span></span><span class="sig-name descname"><span class="pre">load_ev_charging</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">location</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'OSL_S'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Load the hourly EV charging load of one residential site in Norway.</p>
+<p>The first call downloads the two files of the record that are needed, about 44 MB, and keeps them in the cache
+folder; later calls read the cache.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>location</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Site code, one of <code class="xref py py-data docutils literal notranslate"><span class="pre">LOCATIONS</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;OSL_S&quot;</span></code> has 28 users and two years of sessions (February 2018
+to February 2020), and its load is zero in 16 % of the hours; <code class="docutils literal notranslate"><span class="pre">&quot;TRO_R&quot;</span></code> has 77 users and thirteen
+months.</p></li>
+<li><p><strong>folder</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Cache folder; <code class="docutils literal notranslate"><span class="pre">data_dir()</span></code> when omitted.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A frame with the columns <code class="docutils literal notranslate"><span class="pre">timestamp</span></code> (local clock time, hourly) and <code class="docutils literal notranslate"><span class="pre">EVLoad(kW)</span></code>, the charging load of the
+site.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the site is unknown, or a file differs from its pinned SHA-256.</p>
 </dd>
 </dl>
 </dd></dl>

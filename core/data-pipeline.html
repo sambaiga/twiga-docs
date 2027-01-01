@@ -1011,7 +1011,12 @@ window.runMermaid = runMermaid;</script>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/autores.py</span></code>: <code class="docutils literal notranslate"><span class="pre">AutoregressTransformer</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/feature.py</span></code>: Fourier series, day/night, net-load helpers</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/selection.py</span></code>: Feature selection utilities</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/processing.py</span></code>: Sequence creation, lag/rolling augmentation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/frames.py</span></code>: Frame checks, timestamp normalisation, missing dates</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/lagging.py</span></code>: Lag and rolling-window augmentation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/signature.py</span></code>: Calendar signature of a timestamp column</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/windows.py</span></code>: Window construction (<code class="docutils literal notranslate"><span class="pre">stack_features</span></code>, <code class="docutils literal notranslate"><span class="pre">unstack_features</span></code>, sequences)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/feature_groups.py</span></code>: Feature groups of a stacked window</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/processing.py</span></code>: Compatibility facade that re-exports the names above</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/loader.py</span></code>: <code class="docutils literal notranslate"><span class="pre">TimeseriesDataModule</span></code> (PyTorch Lightning)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">twiga/core/data/synthetic.py</span></code>: <code class="docutils literal notranslate"><span class="pre">generate_synthetic_netload</span></code>, <code class="docutils literal notranslate"><span class="pre">SYNTHETIC_PRESETS</span></code></p></li>
 </ul>
@@ -2016,9 +2021,9 @@ preparation steps as <a class="reference internal" href="#twiga.core.data.pipeli
 timestamps and targets have the same first dimension as the feature
 arrays, but it does <strong>not</strong> load or modify any model checkpoint.</p>
 <p>Prefer this method when checkpoint side effects are undesirable, for
-example inside <a class="reference internal" href="forecaster.html#twiga.forecaster.abstract.AbstractForecaster.forecast" title="twiga.forecaster.abstract.AbstractForecaster.forecast"><code class="xref py py-meth docutils literal notranslate"><span class="pre">forecast()</span></code></a>.
+example inside <code class="xref py py-meth docutils literal notranslate"><span class="pre">forecast()</span></code>.
 For evaluation workflows that also need the checkpoint restored, use
-<a class="reference internal" href="forecaster.html#twiga.forecaster.base.BaseForecaster.get_ground_truth" title="twiga.forecaster.base.BaseForecaster.get_ground_truth"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_ground_truth()</span></code></a> instead.</p>
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">get_ground_truth()</span></code> instead.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span>) – DataFrame containing the raw input data including the date
@@ -3405,8 +3410,8 @@ UTC and this argument is not used.</p></li>
 <section id="processing-utilities">
 <h3>Processing utilities<a class="headerlink" href="#processing-utilities" title="Link to this heading">#</a></h3>
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.normalise_timestamp_column">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">normalise_timestamp_column</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">col</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.normalise_timestamp_column" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.frames.normalise_timestamp_column">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.frames.</span></span><span class="sig-name descname"><span class="pre">normalise_timestamp_column</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">col</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.frames.normalise_timestamp_column" title="Link to this definition">#</a></dt>
 <dd><p>Normalise a timestamp column to tz-naive <code class="docutils literal notranslate"><span class="pre">datetime64[ns]</span></code>.</p>
 <p>This is the single canonical entry point for datetime normalisation across
 the library.  It accepts any of the three forms a timestamp column can
@@ -3444,8 +3449,8 @@ modified; the original is returned unchanged for the fast path.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.augment_timeseries_signature">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">augment_timeseries_signature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduce_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">engine</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pandas'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.augment_timeseries_signature" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.signature.augment_timeseries_signature">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.signature.</span></span><span class="sig-name descname"><span class="pre">augment_timeseries_signature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduce_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">engine</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pandas'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.signature.augment_timeseries_signature" title="Link to this definition">#</a></dt>
 <dd><p>Add 29 datetime-based features to a pandas DataFrame or GroupBy object.</p>
 <p>This function takes a DataFrame and a date column, extracting 29 time series features
 such as year, month, day, and more, adding them as new columns prefixed with the date_column name.</p>
@@ -3508,8 +3513,8 @@ such as year, month, day, and more, adding them as new columns prefixed with the
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.augment_rolling">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">augment_rolling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window_func</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_periods</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduce_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.augment_rolling" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.lagging.augment_rolling">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.lagging.</span></span><span class="sig-name descname"><span class="pre">augment_rolling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window_func</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_periods</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduce_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.lagging.augment_rolling" title="Link to this definition">#</a></dt>
 <dd><p>Apply rolling window functions to a pandas DataFrame or GroupBy object.</p>
 <p>This function sorts the data by the date column and applies one or more rolling window functions
 (e.g., mean, sum, or custom functions) to the specified value column(s) with given window sizes.
@@ -3580,8 +3585,8 @@ Defaults to 1.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.augment_lags">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">augment_lags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduce_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.augment_lags" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.lagging.augment_lags">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.lagging.</span></span><span class="sig-name descname"><span class="pre">augment_lags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">date_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_column</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduce_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.lagging.augment_lags" title="Link to this definition">#</a></dt>
 <dd><p>Add lagged columns to a pandas DataFrame or GroupBy object.</p>
 <p>This function takes a DataFrame or GroupBy object, sorts it by the specified date column,
 and adds lagged versions of the specified value column(s) based on the provided lags.</p>
@@ -3629,8 +3634,8 @@ or list (specific lags). Defaults to 1.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.stack_features">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">stack_features</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">past_features</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">future_covariates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.stack_features" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.windows.stack_features">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.windows.</span></span><span class="sig-name descname"><span class="pre">stack_features</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">past_features</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">future_covariates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.windows.stack_features" title="Link to this definition">#</a></dt>
 <dd><p>Combines past features and future covariates into a single feature array.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3676,8 +3681,8 @@ the maximum of past and covariate features (padded with zeros if needed).</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.unstack_features">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">unstack_features</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">combined_features</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lookback_window_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_padding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forecast_horizon</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.unstack_features" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.windows.unstack_features">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.windows.</span></span><span class="sig-name descname"><span class="pre">unstack_features</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">combined_features</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lookback_window_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_padding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forecast_horizon</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.windows.unstack_features" title="Link to this definition">#</a></dt>
 <dd><p>Inverse operation to split combined features into past and future parts.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3704,49 +3709,8 @@ horizon block, so there is nothing to split off.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.get_n_sample_per_day">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">get_n_sample_per_day</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">period</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.get_n_sample_per_day" title="Link to this definition">#</a></dt>
-<dd><p>Return the number of observations per day for a given pandas period string.</p>
-<p>For intra-day periods (‘min’, ‘h’) the value is computed from 1440 min/day.
-For coarser-than-daily periods (daily, weekly, monthly, quarterly, yearly)
-the function returns 1: lags and windows are then expressed directly in
-the native period unit (e.g. <code class="docutils literal notranslate"><span class="pre">lags=[1,</span> <span class="pre">12]</span></code> on monthly data = 1 month
-ago, 12 months ago).</p>
-<p>Deprecated uppercase aliases ‘H’ and ‘T’ are accepted and normalised.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>period</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Period string in pandas offset format (e.g., ‘30min’, ‘1h’,
-‘1D’, ‘1W’, ‘1MS’, ‘1QS’).</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
-</dd>
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><em>int</em> – Number of samples per day (&gt;= 1).</p>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><ul class="simple">
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If period is not a string.</p></li>
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the unit is unrecognised.</p></li>
-</ul>
-</dd>
-</dl>
-<p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">get_n_sample_per_day</span><span class="p">(</span><span class="s2">"30min"</span><span class="p">)</span>
-<span class="go">48</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">get_n_sample_per_day</span><span class="p">(</span><span class="s2">"1h"</span><span class="p">)</span>
-<span class="go">24</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">get_n_sample_per_day</span><span class="p">(</span><span class="s2">"1D"</span><span class="p">)</span>
-<span class="go">1</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">get_n_sample_per_day</span><span class="p">(</span><span class="s2">"1MS"</span><span class="p">)</span>
-<span class="go">1</span>
-</pre></div>
-</div>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="twiga.core.data.processing.detect_missing_date">
-<span class="sig-prename descclassname"><span class="pre">twiga.core.data.processing.</span></span><span class="sig-name descname"><span class="pre">detect_missing_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">period</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.processing.detect_missing_date" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.frames.detect_missing_date">
+<span class="sig-prename descclassname"><span class="pre">twiga.core.data.frames.</span></span><span class="sig-name descname"><span class="pre">detect_missing_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">period</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.frames.detect_missing_date" title="Link to this definition">#</a></dt>
 <dd><p>Fill missing dates in a time series dataset with NaN values.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3910,11 +3874,11 @@ with features as index.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="twiga.core.data.characterisation.SignalCharacteriser">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">twiga.core.data.characterisation.</span></span><span class="sig-name descname"><span class="pre">SignalCharacteriser</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.characterisation.SignalCharacteriser" title="Link to this definition">#</a></dt>
-<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Orchestrates the three Stage 1 diagnostic dimensions for a target series.</p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">StationarityMixin</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexityMixin</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalMixin</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">PredictabilityMixin</span></code>, <a class="reference internal" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin" title="twiga.core.data.characterisation.interpretation.InterpretationMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">InterpretationMixin</span></code></a></p>
+<p>Orchestrates the four Stage 1 diagnostic dimensions for a target series.</p>
 <p><a class="reference internal" href="#twiga.core.data.characterisation.SignalCharacteriser" title="twiga.core.data.characterisation.SignalCharacteriser"><code class="xref py py-class docutils literal notranslate"><span class="pre">SignalCharacteriser</span></code></a> is a pure diagnostic tool, not a pipeline
 step.  It does not inherit from <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.base.BaseEstimator.html#sklearn.base.BaseEstimator" title="(in scikit-learn v1.10)"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a> and
-does not transform data.  It consumes a target series, runs the three
+does not transform data.  It consumes a target series, runs the four
 diagnostic routines, and returns a <a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a> whose
 <a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult.to_pipeline_hints" title="twiga.core.data.characterisation.CharacterisationResult.to_pipeline_hints"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_pipeline_hints()</span></code></a> method feeds directly
 into <a class="reference internal" href="#twiga.core.data.pipeline.DataPipeline" title="twiga.core.data.pipeline.DataPipeline"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataPipeline</span></code></a> construction.</p>
@@ -3939,7 +3903,7 @@ into <a class="reference internal" href="#twiga.core.data.pipeline.DataPipeline"
 <dl class="py method">
 <dt class="sig sig-object py" id="twiga.core.data.characterisation.SignalCharacteriser.analyse">
 <span class="sig-name descname"><span class="pre">analyse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">series</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_column</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'target'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.characterisation.SignalCharacteriser.analyse" title="Link to this definition">#</a></dt>
-<dd><p>Run all three Stage 1 diagnostic dimensions on <code class="docutils literal notranslate"><span class="pre">series</span></code>.</p>
+<dd><p>Run all four Stage 1 diagnostic dimensions on <code class="docutils literal notranslate"><span class="pre">series</span></code>.</p>
 <p>The series should be drawn from the <strong>training split only</strong> to
 prevent data leakage.  It must be sorted in chronological order,
 regularly spaced, and free of NaN values.</p>
@@ -3952,7 +3916,7 @@ traceability.  Defaults to <code class="docutils literal notranslate"><span clas
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.results.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a> containing the full Stage 1
@@ -3965,19 +3929,27 @@ diagnostic output.</p>
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="twiga.core.data.characterisation.interpretation.InterpretationMixin">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">twiga.core.data.characterisation.interpretation.</span></span><span class="sig-name descname"><span class="pre">InterpretationMixin</span></span><a class="headerlink" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Human-readable summaries of a characterisation result: the tabular summary and the entropy and Hurst readings.</p>
+<p>The methods read <code class="docutils literal notranslate"><span class="pre">self.config</span></code>, which <a class="reference internal" href="#twiga.core.data.characterisation.SignalCharacteriser" title="twiga.core.data.characterisation.SignalCharacteriser"><code class="xref py py-class docutils literal notranslate"><span class="pre">SignalCharacteriser</span></code></a> sets.</p>
 <dl class="py method">
-<dt class="sig sig-object py" id="twiga.core.data.characterisation.SignalCharacteriser.interpreted_summary">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">interpreted_summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.characterisation.SignalCharacteriser.interpreted_summary" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.characterisation.interpretation.InterpretationMixin.interpreted_summary">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">interpreted_summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin.interpreted_summary" title="Link to this definition">#</a></dt>
 <dd><p>Return a theory-grounded summary with an <code class="docutils literal notranslate"><span class="pre">Interpretation</span></code> column.</p>
-<p>Extends <a class="reference internal" href="#twiga.core.data.characterisation.SignalCharacteriser.summary" title="twiga.core.data.characterisation.SignalCharacteriser.summary"><code class="xref py py-meth docutils literal notranslate"><span class="pre">summary()</span></code></a> with a third column that explains what each
+<p>Extends <a class="reference internal" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin.summary" title="twiga.core.data.characterisation.interpretation.InterpretationMixin.summary"><code class="xref py py-meth docutils literal notranslate"><span class="pre">summary()</span></code></a> with a third column that explains what each
 metric value means, how it was derived, and what it implies for the
 modelling pipeline.  All interpretations are derived from
 <code class="docutils literal notranslate"><span class="pre">result</span></code> and <code class="docutils literal notranslate"><span class="pre">config</span></code> alone; no external globals are required.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a></span>) – A <a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a> produced by
-<a class="reference internal" href="#twiga.core.data.characterisation.SignalCharacteriser.analyse" title="twiga.core.data.characterisation.SignalCharacteriser.analyse"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyse()</span></code></a>.</p></li>
+<li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.results.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a></span>) – A <code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code> produced by
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">analyse()</span></code>.</p></li>
 <li><p><strong>config</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationConfig</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – The <code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationConfig</span></code> used to produce
 <code class="docutils literal notranslate"><span class="pre">result</span></code>.  Defaults to a fresh instance with all defaults
 when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
@@ -3999,15 +3971,15 @@ when <code class="docutils literal notranslate"><span class="pre">None</span></c
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="twiga.core.data.characterisation.SignalCharacteriser.summary">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.characterisation.SignalCharacteriser.summary" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="twiga.core.data.characterisation.interpretation.InterpretationMixin.summary">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">summary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin.summary" title="Link to this definition">#</a></dt>
 <dd><p>Return a human-readable tabular summary of a characterisation result.</p>
 <p>Produces a two-column DataFrame (<code class="docutils literal notranslate"><span class="pre">Dimension</span></code>, <code class="docutils literal notranslate"><span class="pre">Value</span></code>) suitable
 for display in a notebook or for logging as a text artefact.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a></span>) – A <a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a> produced by
-<a class="reference internal" href="#twiga.core.data.characterisation.SignalCharacteriser.analyse" title="twiga.core.data.characterisation.SignalCharacteriser.analyse"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyse()</span></code></a>.</p>
+<dd class="field-odd"><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.CharacterisationResult" title="twiga.core.data.characterisation.results.CharacterisationResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a></span>) – A <code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterisationResult</span></code> produced by
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">analyse()</span></code>.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></a></span></p>
@@ -4035,18 +4007,18 @@ for display in a notebook or for logging as a text artefact.</p>
 <li><p><strong>n_samples_per_day</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Observations per calendar day used during
 characterisation (e.g. <code class="docutils literal notranslate"><span class="pre">48</span></code> for 30-min, <code class="docutils literal notranslate"><span class="pre">1</span></code> for daily or
 coarser).  Defaults to <code class="docutils literal notranslate"><span class="pre">48</span></code> for backward compatibility.</p></li>
-<li><p><strong>stationarity</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.StationarityResult" title="twiga.core.data.characterisation.StationarityResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">StationarityResult</span></code></a></span>) – Joint ADF/KPSS stationarity result.</p></li>
-<li><p><strong>complexity</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#twiga.core.data.characterisation.ComplexityProfile" title="twiga.core.data.characterisation.ComplexityProfile"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexityProfile</span></code></a>]</span>) – Complexity profiles for the full series, the stable
+<li><p><strong>stationarity</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.StationarityResult" title="twiga.core.data.characterisation.results.StationarityResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">StationarityResult</span></code></a></span>) – Joint ADF/KPSS stationarity result.</p></li>
+<li><p><strong>complexity</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#twiga.core.data.characterisation.ComplexityProfile" title="twiga.core.data.characterisation.results.ComplexityProfile"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexityProfile</span></code></a>]</span>) – Complexity profiles for the full series, the stable
 demand regime, and the ramp-event regime (always in this order).</p></li>
-<li><p><strong>temporal</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.TemporalStructureResult" title="twiga.core.data.characterisation.TemporalStructureResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalStructureResult</span></code></a></span>) – ACF/PACF-based lag order and seasonal period estimates.</p></li>
-<li><p><strong>predictability</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.PredictabilityResult" title="twiga.core.data.characterisation.PredictabilityResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">PredictabilityResult</span></code></a></span>) – AMI-based forecastability classification across
+<li><p><strong>temporal</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.TemporalStructureResult" title="twiga.core.data.characterisation.results.TemporalStructureResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalStructureResult</span></code></a></span>) – ACF/PACF-based lag order and seasonal period estimates.</p></li>
+<li><p><strong>predictability</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#twiga.core.data.characterisation.PredictabilityResult" title="twiga.core.data.characterisation.results.PredictabilityResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">PredictabilityResult</span></code></a></span>) – AMI-based forecastability classification across
 forecast horizons.</p></li>
 </ul>
 </dd>
 </dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="twiga.core.data.characterisation.CharacterisationResult.complexity">
-<span class="sig-name descname"><span class="pre">complexity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#twiga.core.data.characterisation.ComplexityProfile" title="twiga.core.data.characterisation.ComplexityProfile"><span class="pre">ComplexityProfile</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.complexity" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">complexity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#twiga.core.data.characterisation.ComplexityProfile" title="twiga.core.data.characterisation.results.ComplexityProfile"><span class="pre">ComplexityProfile</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.complexity" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -4067,12 +4039,12 @@ forecast horizons.</p></li>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="twiga.core.data.characterisation.CharacterisationResult.predictability">
-<span class="sig-name descname"><span class="pre">predictability</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#twiga.core.data.characterisation.PredictabilityResult" title="twiga.core.data.characterisation.PredictabilityResult"><span class="pre">PredictabilityResult</span></a></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.predictability" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">predictability</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#twiga.core.data.characterisation.PredictabilityResult" title="twiga.core.data.characterisation.results.PredictabilityResult"><span class="pre">PredictabilityResult</span></a></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.predictability" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="twiga.core.data.characterisation.CharacterisationResult.stationarity">
-<span class="sig-name descname"><span class="pre">stationarity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#twiga.core.data.characterisation.StationarityResult" title="twiga.core.data.characterisation.StationarityResult"><span class="pre">StationarityResult</span></a></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.stationarity" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">stationarity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#twiga.core.data.characterisation.StationarityResult" title="twiga.core.data.characterisation.results.StationarityResult"><span class="pre">StationarityResult</span></a></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.stationarity" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -4082,7 +4054,7 @@ forecast horizons.</p></li>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="twiga.core.data.characterisation.CharacterisationResult.temporal">
-<span class="sig-name descname"><span class="pre">temporal</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#twiga.core.data.characterisation.TemporalStructureResult" title="twiga.core.data.characterisation.TemporalStructureResult"><span class="pre">TemporalStructureResult</span></a></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.temporal" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">temporal</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#twiga.core.data.characterisation.TemporalStructureResult" title="twiga.core.data.characterisation.results.TemporalStructureResult"><span class="pre">TemporalStructureResult</span></a></span><a class="headerlink" href="#twiga.core.data.characterisation.CharacterisationResult.temporal" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -4604,22 +4576,24 @@ to bound the useful forecast window.</p></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#processing-utilities">Processing utilities</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.normalise_timestamp_column"><code class="docutils literal notranslate"><span class="pre">normalise_timestamp_column()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.augment_timeseries_signature"><code class="docutils literal notranslate"><span class="pre">augment_timeseries_signature()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.augment_rolling"><code class="docutils literal notranslate"><span class="pre">augment_rolling()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.augment_lags"><code class="docutils literal notranslate"><span class="pre">augment_lags()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.stack_features"><code class="docutils literal notranslate"><span class="pre">stack_features()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.unstack_features"><code class="docutils literal notranslate"><span class="pre">unstack_features()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.get_n_sample_per_day"><code class="docutils literal notranslate"><span class="pre">get_n_sample_per_day()</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.processing.detect_missing_date"><code class="docutils literal notranslate"><span class="pre">detect_missing_date()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.frames.normalise_timestamp_column"><code class="docutils literal notranslate"><span class="pre">normalise_timestamp_column()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.signature.augment_timeseries_signature"><code class="docutils literal notranslate"><span class="pre">augment_timeseries_signature()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.lagging.augment_rolling"><code class="docutils literal notranslate"><span class="pre">augment_rolling()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.lagging.augment_lags"><code class="docutils literal notranslate"><span class="pre">augment_lags()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.windows.stack_features"><code class="docutils literal notranslate"><span class="pre">stack_features()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.windows.unstack_features"><code class="docutils literal notranslate"><span class="pre">unstack_features()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.frames.detect_missing_date"><code class="docutils literal notranslate"><span class="pre">detect_missing_date()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Feature selection</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-characterisation">Signal characterisation</a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.SignalCharacteriser"><code class="docutils literal notranslate"><span class="pre">SignalCharacteriser</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.SignalCharacteriser.analyse"><code class="docutils literal notranslate"><span class="pre">SignalCharacteriser.analyse()</span></code></a></li>
-<li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.SignalCharacteriser.interpreted_summary"><code class="docutils literal notranslate"><span class="pre">SignalCharacteriser.interpreted_summary()</span></code></a></li>
-<li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.SignalCharacteriser.summary"><code class="docutils literal notranslate"><span class="pre">SignalCharacteriser.summary()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin"><code class="docutils literal notranslate"><span class="pre">InterpretationMixin</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin.interpreted_summary"><code class="docutils literal notranslate"><span class="pre">InterpretationMixin.interpreted_summary()</span></code></a></li>
+<li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.interpretation.InterpretationMixin.summary"><code class="docutils literal notranslate"><span class="pre">InterpretationMixin.summary()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#twiga.core.data.characterisation.CharacterisationResult"><code class="docutils literal notranslate"><span class="pre">CharacterisationResult</span></code></a><ul class="nav section-nav flex-column">
