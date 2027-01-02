@@ -5050,22 +5050,33 @@ distribution function is taken to be piecewise linear between them.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="twiga.distributions.nn.custom_loss.SQDAProposalLoss">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">twiga.distributions.nn.custom_loss.</span></span><span class="sig-name descname"><span class="pre">SQDAProposalLoss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">qdf_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">divergence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'squared'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tail_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tail_alpha</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.distributions.nn.custom_loss.SQDAProposalLoss" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">twiga.distributions.nn.custom_loss.</span></span><span class="sig-name descname"><span class="pre">SQDAProposalLoss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">qdf_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">divergence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'squared'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tail_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tail_alpha</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#twiga.distributions.nn.custom_loss.SQDAProposalLoss" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a></p>
 <p>Spectral Quantile Density-Adaptive (SQDA) proposal loss.</p>
 <p>Trains the quantile proposal network by minimising the distance between the
-proposal’s interval widths <span class="math notranslate nohighlight">\(\Delta\tau_n\)</span> and the theoretically optimal
-density-adaptive target widths <span class="math notranslate nohighlight">\(\Delta\tau^*_n \propto q(\hat\tau_n)^{-1}\)</span>,
-where <span class="math notranslate nohighlight">\(q(\tau) = Q'(\tau)\)</span> is the quantile density function (QDF).</p>
+proposal’s interval widths <span class="math notranslate nohighlight">\(\Delta\tau_n\)</span> and density-adaptive target widths
+<span class="math notranslate nohighlight">\(\Delta\tau^*_n \propto q(\hat\tau_n)^{-\gamma}\)</span>, where
+<span class="math notranslate nohighlight">\(q(\tau) = Q'(\tau)\)</span> is the quantile density function (QDF) and the exponent
+<span class="math notranslate nohighlight">\(\gamma\)</span> is set by the error that the grid should minimise.</p>
 <p><strong>Theoretical motivation</strong></p>
 <p>For a grid of <span class="math notranslate nohighlight">\(N\)</span> evaluation points, the <span class="math notranslate nohighlight">\(L^p\)</span> approximation error
-of the step-function quantile estimator satisfies:</p>
+of the step-function quantile estimator over the <span class="math notranslate nohighlight">\(n\)</span>-th interval, with
+the value held at its midpoint, is:</p>
 <div class="math notranslate nohighlight">
-\[E_n^{L^p} = q(\hat\tau_n)^p \cdot \frac{(\Delta\tau_n)^{p+1}}{p+1}\]</div>
-<p>Minimising <span class="math notranslate nohighlight">\(\sum_n E_n^{L^p}\)</span> subject to <span class="math notranslate nohighlight">\(\sum_n \Delta\tau_n = 1\)</span>
-yields (via Lagrange multipliers) the same criterion for all <span class="math notranslate nohighlight">\(p\)</span>:</p>
+\[E_n^{L^p} = q(\hat\tau_n)^p \cdot \frac{(\Delta\tau_n)^{p+1}}{2^p (p+1)}\]</div>
+<p>The number of intervals is fixed, so the width is a function <span class="math notranslate nohighlight">\(\Delta\tau(\tau)\)</span>
+with <span class="math notranslate nohighlight">\(\int_0^1 \Delta\tau(\tau)^{-1}\,d\tau = N\)</span>. Minimising the summed error
+under that constraint (Euler-Lagrange) gives the classical point-density result
+of high-resolution quantization:</p>
 <div class="math notranslate nohighlight">
-\[\Delta\tau^*_n \propto q(\hat\tau_n)^{-1}\]</div>
+\[\Delta\tau^*(\tau) \propto q(\tau)^{-p/(p+1)}\]</div>
+<p>The exponent is <span class="math notranslate nohighlight">\(1/2\)</span> for the <span class="math notranslate nohighlight">\(L^1\)</span> error that the Wasserstein-1 signal
+measures, <span class="math notranslate nohighlight">\(2/3\)</span> for <span class="math notranslate nohighlight">\(L^2\)</span>, and tends to <span class="math notranslate nohighlight">\(1\)</span> for the maximum error.
+The optimum therefore depends on <span class="math notranslate nohighlight">\(p\)</span>. Holding <span class="math notranslate nohighlight">\(q\)</span> fixed at the current
+points and minimising over the widths with <span class="math notranslate nohighlight">\(\sum_n \Delta\tau_n = 1\)</span> gives
+<span class="math notranslate nohighlight">\(q^{-1}\)</span> for every <span class="math notranslate nohighlight">\(p\)</span>, which is not a minimiser because <span class="math notranslate nohighlight">\(q\)</span> at a
+point depends on where the points lie, and it equals the result above only as
+<span class="math notranslate nohighlight">\(p \to \infty\)</span>.</p>
 <p>For heavy-tailed distributions <span class="math notranslate nohighlight">\(q(\tau)\)</span> is large at the tails
 (<span class="math notranslate nohighlight">\(\tau \to 0, 1\)</span>) and small near the median.  The optimal widths are
 therefore <em>smaller</em> at the tails (denser grid) and <em>wider</em> in the interior,
@@ -5086,8 +5097,10 @@ gradient isolation as the Wasserstein-1 loss.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>qdf_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Exponent applied to the QDF when computing target widths.
-Default <code class="docutils literal notranslate"><span class="pre">-1.0</span></code> gives the theoretically optimal <span class="math notranslate nohighlight">\(q^{-1}\)</span> target.</p></li>
+<li><p><strong>qdf_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Exponent <span class="math notranslate nohighlight">\(-\gamma\)</span> applied to the QDF when computing target
+widths. Use <code class="docutils literal notranslate"><span class="pre">-0.5</span></code> for the <span class="math notranslate nohighlight">\(L^1\)</span> error of the Wasserstein-1 signal and
+<code class="docutils literal notranslate"><span class="pre">-p/(p+1)</span></code> for the <span class="math notranslate nohighlight">\(L^p\)</span> error. The default <code class="docutils literal notranslate"><span class="pre">-0.5</span></code> is the <span class="math notranslate nohighlight">\(L^1\)</span>
+optimum; <code class="docutils literal notranslate"><span class="pre">-1.0</span></code> is the limit of the maximum error.</p></li>
 <li><p><strong>divergence</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'squared'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'kl'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'symkl'</span></span></code></span>]</span>) – Divergence used to measure the gap between proposal and target
 widths.  One of <code class="docutils literal notranslate"><span class="pre">'squared'</span></code> (MSE, default), <code class="docutils literal notranslate"><span class="pre">'kl'</span></code>
 (<span class="math notranslate nohighlight">\(\text{KL}(\text{target}\,\|\,\text{proposal})\)</span>), or
